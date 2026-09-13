@@ -65,8 +65,12 @@ export const ensureUserProfile = async () => {
 
   const authName = currentUser.displayName?.trim() || null;
 
+  const emailName = currentUser.email?.split("@")[0]?.trim() || null;
+
   const profileName =
-    existingName || authName || currentUser.email?.split("@")[0] || "Author";
+    existingName && existingName !== "Author"
+      ? existingName
+      : authName || emailName || "Author";
 
   const userData: Record<string, unknown> = {
     id: currentUser.uid,
