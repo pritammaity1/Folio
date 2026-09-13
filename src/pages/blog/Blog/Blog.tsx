@@ -304,24 +304,34 @@ function Blog() {
         ) : (
           <>
             <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
-              <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.8fr)]">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.8fr)]">
                 {featuredPost && (
                   <article
-                    className="group h-full cursor-pointer overflow-hidden rounded-[12px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] transition-[transform,box-shadow] duration-[var(--motion-normal)] hover:-translate-y-1 hover:shadow-[var(--shadow-md)]"
+                    className="group cursor-pointer overflow-hidden rounded-[12px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] transition-[transform,box-shadow] duration-[var(--motion-normal)] hover:-translate-y-1 hover:shadow-[var(--shadow-md)]"
                     onClick={() => navigate(`/posts/${featuredPost.id}`)}
                   >
                     <div
                       className={[
-                        "grid min-h-[500px]",
+                        "grid items-start",
                         "grid-cols-1",
                         featuredImageOrientation === "portrait"
-                          ? "lg:grid-cols-[0.72fr_1fr]"
+                          ? "lg:grid-cols-[0.9fr_1.1fr]"
                           : featuredImageOrientation === "square"
                             ? "lg:grid-cols-[1fr_1fr]"
-                            : "lg:grid-cols-[1.45fr_1fr]",
+                            : "lg:grid-cols-[1.25fr_0.85fr]",
                       ].join(" ")}
                     >
-                      <div className="relative min-h-[300px] overflow-hidden bg-[var(--color-surface-container-low)] sm:min-h-[360px] lg:min-h-0">
+                      <div
+                        className={[
+                          "relative overflow-hidden bg-[var(--color-surface-container-low)]",
+                          featuredImageOrientation === "portrait"
+                            ? "aspect-[4/5]"
+                            : featuredImageOrientation === "square"
+                              ? "aspect-square"
+                              : "aspect-[16/10]",
+                          "lg:aspect-auto lg:min-h-[420px]",
+                        ].join(" ")}
+                      >
                         {featuredPost.coverMediaId &&
                         mediaUrls[featuredPost.coverMediaId] ? (
                           <img
@@ -330,7 +340,7 @@ function Blog() {
                             loading="lazy"
                             onLoad={handleFeaturedImageLoad}
                             className={[
-                              "block h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.02]",
+                              "absolute inset-0 h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.02]",
                               featuredImageOrientation === "portrait"
                                 ? "object-contain bg-[var(--color-surface-container-low)]"
                                 : "object-cover",
@@ -353,7 +363,7 @@ function Blog() {
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(26,28,32,0.18)] to-transparent opacity-0 transition-opacity duration-[var(--motion-normal)] group-hover:opacity-100" />
                       </div>
 
-                      <div className="flex min-h-[500px] flex-col justify-between p-6 sm:p-8 lg:p-9">
+                      <div className="flex min-h-full flex-col justify-between p-6 sm:p-8 lg:p-9">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             {featuredPost.tags.slice(0, 3).map((tag) => (
@@ -380,7 +390,7 @@ function Blog() {
                             {authorNames[featuredPost.authorId] ?? "Author"}
                           </p>
 
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-outline-variant)] text-[var(--color-on-surface)] transition-[background-color,border-color,transform,color] duration-[var(--motion-fast)] group-hover:-translate-y-0.5 group-hover:border-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-outline-variant)] text-[var(--color-on-surface)] transition-[background-color,border-color,transform] duration-[var(--motion-fast)] group-hover:-translate-y-0.5 group-hover:border-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white">
                             <Icon
                               name="arrow-right"
                               size={16}
