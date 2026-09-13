@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import Icon from "../../../components/ui/Icon/Icon";
 import {
   configureAuthPersistence,
+  ensureUserProfile,
   sendPasswordReset,
   signInWithEmail,
   signInWithGoogle,
@@ -70,6 +71,8 @@ function Login() {
 
       await signInWithEmail(email.trim(), password);
 
+      await ensureUserProfile();
+
       navigate("/dashboard", {
         replace: true,
       });
@@ -89,6 +92,8 @@ function Login() {
       await configureAuthPersistence(rememberMe);
 
       await signInWithGoogle();
+
+      await ensureUserProfile();
 
       navigate("/dashboard", {
         replace: true,
