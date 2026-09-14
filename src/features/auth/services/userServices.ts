@@ -1,13 +1,9 @@
-import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from "firebase/firestore";
 import type { User as FirebaseUser } from "firebase/auth";
 
-import { db } from "../../../services/firebase/firestore";
+import {
+  ensureUserProfile as ensureFirebaseUserProfile,
+  updateUserName as updateFirebaseUserName,
+} from "../../../services/firebase/user";
 
 interface UserProfileInput {
   name?: string;
@@ -17,57 +13,24 @@ export async function ensureUserProfile(
   firebaseUser: FirebaseUser,
   profile: UserProfileInput = {},
 ) {
-  const authorName =
-    profile.name?.trim() ||
-    firebaseUser.displayName?.trim() ||
-    firebaseUser.email?.split("@")[0] ||
-    "User";
-
-  const userRef = doc(db, "users", firebaseUser.uid);
-  const userSnapshot = await getDoc(userRef);
-
-  if (!userSnapshot.exists()) {
-    await setDoc(userRef, {
-      name: authorName,
-      email: firebaseUser.email ?? "",
-      photoURL: firebaseUser.photoURL ?? null,
-      role: "author",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+  if (profile.name?.trim()) {
+    return ensureFirebaseUserProfileWithName(firebaseUser, profile.name.trim());
   }
 
-  const publicAuthorRef = doc(db, "publicAuthors", firebaseUser.uid);
+  return ensureFirebaseUserProfile(firebaseUser);
+}
 
-  await setDoc(
-    publicAuthorRef,
-    {
-      name: authorName,
-    },
-    { merge: true },
-  );
+async function ensureFirebaseUserProfileWithName(
+  firebaseUser: FirebaseUser,
+  name: string,
+) {
+  await ensureFirebaseUserProfile(firebaseUser);
+
+  if (firebaseUser.displayName?.trim() !== name) {
+    await updateFirebaseUserName(firebaseUser, name);
+  }
 }
 
 export async function updateUserName(firebaseUser: FirebaseUser, name: string) {
-  const trimmedName = name.trim();
-
-  if (!trimmedName) {
-    throw new Error("Name cannot be empty.");
-  }
-
-  const userRef = doc(db, "users", firebaseUser.uid);
-  const publicAuthorRef = doc(db, "publicAuthors", firebaseUser.uid);
-
-  await updateDoc(userRef, {
-    name: trimmedName,
-    updatedAt: serverTimestamp(),
-  });
-
-  await setDoc(
-    publicAuthorRef,
-    {
-      name: trimmedName,
-    },
-    { merge: true },
-  );
+  return updateFirebaseUserName(firebaseUser, name);
 }

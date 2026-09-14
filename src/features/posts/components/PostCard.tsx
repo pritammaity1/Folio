@@ -7,6 +7,7 @@ import type { Post } from "../../../types/post";
 interface PostCardProps {
   post: Post;
   coverImageUrl?: string | null;
+  authorName?: string; // ← Add this
 }
 
 function formatDate(value: Post["createdAt"]) {
@@ -33,7 +34,11 @@ function getReadingTime(content: string) {
   return Math.max(1, Math.ceil(wordCount / 200));
 }
 
-function PostCard({ post, coverImageUrl = null }: PostCardProps) {
+function PostCard({
+  post,
+  coverImageUrl = null,
+  authorName = "",
+}: PostCardProps) {
   const navigate = useNavigate();
 
   function handleOpen() {
@@ -172,6 +177,16 @@ function PostCard({ post, coverImageUrl = null }: PostCardProps) {
 
                   <span className="font-body text-[10px] text-[var(--color-on-surface-variant)]">
                     +{post.tags.length - 2} tags
+                  </span>
+                </>
+              )}
+
+              {authorName && (
+                <>
+                  <span className="h-1 w-1 rounded-full bg-[var(--color-outline)]" />
+
+                  <span className="font-body text-[10px] text-[var(--color-on-surface-variant)]">
+                    {authorName}
                   </span>
                 </>
               )}
