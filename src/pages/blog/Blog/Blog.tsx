@@ -1,44 +1,48 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Icon } from "../../../components/ui/Icon/Icon";
+import Button from "../../../components/ui/Button";
+import EmptyState from "../../../components/ui/EmptyState";
+import Skeleton from "../../../components/ui/Skeleton";
+import {
+  AnimatedPillTabs,
+  EditorialFadeIn,
+} from "../../../components/motion/EditorialMotion";
 import { getMediaById } from "../../../services/firebase/media";
 import { getPublishedPosts } from "../../../services/firebase/posts";
 import { getUserName } from "../../../services/firebase/user";
+import { formatDate, getReadingTime } from "../../../utils/format";
 import type { Post } from "../../../types/post";
 
 function BlogSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[var(--canvas-width)] px-5 pb-16 pt-12 sm:px-8 lg:px-10 lg:pb-24 lg:pt-16">
-      <div className="h-3 w-24 animate-pulse rounded-full bg-[var(--color-surface-container-low)]" />
+    <div className="mx-auto w-full max-w-[var(--canvas-width)] px-5 pb-16 pt-10 sm:px-8 lg:px-10 lg:pb-24 lg:pt-14">
+      <Skeleton className="h-3 w-28" />
+      <Skeleton className="mt-4 h-12 w-full max-w-2xl" />
+      <Skeleton className="mt-4 h-5 w-full max-w-xl" />
 
-      <div className="mt-4 h-12 w-full max-w-2xl animate-pulse rounded-[8px] bg-[var(--color-surface-container-low)]" />
+      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+        <Skeleton className="aspect-[16/10] w-full rounded-[var(--radius-lg)]" />
+        <div className="flex flex-col justify-center space-y-4">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-10 w-4/5" />
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-2/3" />
+        </div>
+      </div>
 
-      <div className="mt-4 h-5 w-full max-w-xl animate-pulse rounded-[8px] bg-[var(--color-surface-container-low)]" />
-
-      <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.8fr)]">
-        <div className="space-y-8">
-          <div className="overflow-hidden rounded-[14px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)]">
-            <div className="h-[440px] animate-pulse bg-[var(--color-surface-container-low)]" />
-
-            <div className="space-y-4 p-7">
-              <div className="h-3 w-24 animate-pulse rounded-full bg-[var(--color-surface-container-low)]" />
-              <div className="h-10 w-full max-w-2xl animate-pulse rounded-[8px] bg-[var(--color-surface-container-low)]" />
-              <div className="h-5 w-full max-w-xl animate-pulse rounded-[8px] bg-[var(--color-surface-container-low)]" />
+      <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.75fr)]">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          {[1, 2].map((item) => (
+            <div key={item} className="space-y-4">
+              <Skeleton className="aspect-[16/10] w-full rounded-[var(--radius-md)]" />
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-4 w-full" />
             </div>
-          </div>
-
-          <div className="overflow-hidden rounded-[14px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)]">
-            <div className="h-[360px] animate-pulse bg-[var(--color-surface-container-low)]" />
-          </div>
+          ))}
         </div>
-
-        <div className="space-y-4">
-          <div className="h-24 animate-pulse rounded-[12px] bg-[var(--color-surface-container-low)]" />
-          <div className="h-28 animate-pulse rounded-[12px] bg-[var(--color-surface-container-low)]" />
-          <div className="h-28 animate-pulse rounded-[12px] bg-[var(--color-surface-container-low)]" />
-          <div className="h-28 animate-pulse rounded-[12px] bg-[var(--color-surface-container-low)]" />
-        </div>
+        <Skeleton className="h-80 w-full rounded-[var(--radius-md)]" />
       </div>
     </div>
   );
@@ -46,6 +50,7 @@ function BlogSkeleton() {
 
 function Blog() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [posts, setPosts] = useState<Post[]>([]);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
@@ -53,7 +58,19 @@ function Blog() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
+  const [selectedTag, setSelectedTag] = useState<string>("all");
+
+  const search = searchParams.get("q") ?? "";
+
+  function setSearch(nextValue: string) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextValue.trim()) {
+      nextParams.set("q", nextValue);
+    } else {
+      nextParams.delete("q");
+    }
+    setSearchParams(nextParams, { replace: true });
+  }
 
   useEffect(() => {
     let active = true;
@@ -64,7 +81,6 @@ function Blog() {
         setError(null);
 
         const publishedPosts = await getPublishedPosts();
-
         if (!active) {
           return;
         }
@@ -88,45 +104,21 @@ function Blog() {
 
               try {
                 const media = await getMediaById(post.coverMediaId);
-
                 if (!media || media.status !== "active" || !media.url) {
                   return null;
                 }
-
-                return {
-                  mediaId: post.coverMediaId,
-                  url: media.url,
-                };
-              } catch (mediaError) {
-                console.error(
-                  `Failed to load media for post ${post.id}.`,
-                  mediaError,
-                );
-
+                return { mediaId: post.coverMediaId, url: media.url };
+              } catch {
                 return null;
               }
             }),
           ),
-
           Promise.all(
             authorIds.map(async (authorId) => {
               try {
                 const name = await getUserName(authorId);
-
-                if (!name) {
-                  return null;
-                }
-
-                return {
-                  authorId,
-                  name,
-                };
-              } catch (authorError) {
-                console.error(
-                  `Failed to load author ${authorId}.`,
-                  authorError,
-                );
-
+                return name ? { authorId, name } : null;
+              } catch {
                 return null;
               }
             }),
@@ -138,7 +130,6 @@ function Blog() {
         }
 
         const nextMediaUrls: Record<string, string> = {};
-
         mediaEntries.forEach((entry) => {
           if (entry) {
             nextMediaUrls[entry.mediaId] = entry.url;
@@ -146,7 +137,6 @@ function Blog() {
         });
 
         const nextAuthorNames: Record<string, string> = {};
-
         authorEntries.forEach((entry) => {
           if (entry) {
             nextAuthorNames[entry.authorId] = entry.name;
@@ -157,7 +147,6 @@ function Blog() {
         setAuthorNames(nextAuthorNames);
       } catch (loadError) {
         console.error("Failed to load published posts.", loadError);
-
         if (active) {
           setError("We couldn't load the stories right now. Please try again.");
         }
@@ -169,304 +158,432 @@ function Blog() {
     }
 
     void loadPosts();
-
     return () => {
       active = false;
     };
   }, []);
 
+  const topTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    posts.forEach((post) => {
+      post.tags?.forEach((tag) => {
+        const clean = tag.trim().toLowerCase();
+        if (clean) {
+          counts.set(clean, (counts.get(clean) ?? 0) + 1);
+        }
+      });
+    });
+
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([tag, count]) => ({ value: tag, label: `#${tag}`, count }));
+  }, [posts]);
+
   const filteredPosts = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
 
-    if (!normalizedSearch) {
-      return posts;
-    }
-
     return posts.filter((post) => {
-      const searchableText = [post.title, post.excerpt, post.tags.join(" ")]
+      const matchesTag =
+        selectedTag === "all" ||
+        post.tags?.some((tag) => tag.toLowerCase() === selectedTag);
+
+      if (!matchesTag) {
+        return false;
+      }
+
+      if (!normalizedSearch) {
+        return true;
+      }
+
+      const searchableText = [
+        post.title,
+        post.excerpt,
+        post.tags.join(" "),
+        authorNames[post.authorId] ?? "",
+      ]
         .join(" ")
         .toLowerCase();
 
       return searchableText.includes(normalizedSearch);
     });
-  }, [posts, search]);
+  }, [posts, search, selectedTag, authorNames]);
 
-  const latestPosts = filteredPosts.slice(0, 5);
+  const leadPost = filteredPosts[0];
+  const restPosts = filteredPosts.slice(1);
+  const latestSidebarPosts = posts.slice(0, 5);
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-[var(--color-background)] text-[var(--color-on-surface)]">
-        <main>
-          <BlogSkeleton />
-        </main>
-      </div>
+      <main className="min-h-[70vh] bg-[var(--color-background)] text-[var(--color-on-surface)]">
+        <BlogSkeleton />
+      </main>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-[var(--color-background)] text-[var(--color-on-surface)]">
-      <main>
-        <section className="border-b border-[var(--color-outline-variant)]">
-          <div className="mx-auto w-full max-w-[var(--canvas-width)] px-5 pb-10 pt-12 sm:px-8 lg:px-10 lg:pb-14 lg:pt-16">
-            <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-3xl">
+    <main className="bg-[var(--color-background)] text-[var(--color-on-surface)]">
+      {/* Masthead */}
+      <section className="border-b border-[var(--color-outline-variant)]">
+        <div className="mx-auto w-full max-w-[var(--canvas-width)] px-5 pb-10 pt-10 sm:px-8 lg:px-10 lg:pb-12 lg:pt-14">
+          <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-3xl">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="h-px w-6 bg-[var(--color-primary)]"
+                  aria-hidden="true"
+                />
                 <p className="font-body text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">
                   Folio Journal
                 </p>
-
-                <h1 className="mt-3 font-display text-[44px] leading-[1.04] tracking-[-0.035em] text-[var(--color-on-surface)] sm:text-[54px] lg:text-[64px]">
-                  Stories worth sitting with.
-                </h1>
-
-                <p className="mt-5 max-w-2xl font-body text-[16px] leading-7 text-[var(--color-on-surface-variant)] sm:text-[18px] sm:leading-8">
-                  Notes, ideas, and perspectives published by the Folio
-                  community.
-                </p>
               </div>
 
-              <label className="flex h-11 w-full max-w-sm items-center rounded-[7px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow] duration-[var(--motion-fast)] focus-within:border-[var(--color-primary)] focus-within:shadow-[0_0_0_3px_rgba(154,65,17,0.06)]">
-                <Icon
-                  name="search"
-                  size={16}
-                  strokeWidth={1.8}
-                  className="shrink-0 text-[var(--color-on-surface-variant)]"
-                />
+              <h1 className="mt-3 font-display text-[34px] leading-[1.03] tracking-[-0.035em] text-[var(--color-on-surface)] min-[375px]:text-[42px] sm:text-[54px] lg:text-[62px]">
+                Stories worth sitting with.
+              </h1>
 
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search stories"
-                  aria-label="Search stories"
-                  className="ml-2.5 min-w-0 flex-1 border-0 bg-transparent font-body text-[12px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)]"
-                />
-              </label>
+              <p className="mt-4 max-w-xl font-body text-[15px] leading-7 text-[var(--color-on-surface-variant)] sm:text-[17px]">
+                Long-form essays, field notes, and perspectives published by the
+                Folio community.
+              </p>
             </div>
+
+            <label className="flex h-11 w-full items-center rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow] duration-[var(--motion-fast)] focus-within:border-[var(--color-primary)] md:max-w-md lg:w-80 lg:shrink-0 xl:w-96">
+              <Icon
+                name="search"
+                size={16}
+                className="shrink-0 text-[var(--color-on-surface-variant)]"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search stories, tags, or authors..."
+                aria-label="Search stories"
+                className="ml-2.5 min-w-0 flex-1 border-0 bg-transparent font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)]"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                  className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)]"
+                >
+                  <Icon name="x" size={14} />
+                </button>
+              )}
+            </label>
           </div>
+
+          {topTags.length > 0 && (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+              <AnimatedPillTabs
+                layoutId="journal-tag-filter"
+                value={selectedTag}
+                onChange={setSelectedTag}
+                options={[
+                  { value: "all", label: "All Stories", count: posts.length },
+                  ...topTags,
+                ]}
+              />
+
+              <span className="font-mono text-[11px] text-[var(--color-on-surface-variant)]">
+                {filteredPosts.length}{" "}
+                {filteredPosts.length === 1 ? "issue" : "issues"}
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {error ? (
+        <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-16 sm:px-8 lg:px-10">
+          <EmptyState
+            icon="triangle-alert"
+            eyebrow="Unable to load"
+            title="The journal is taking a moment."
+            description={error}
+          />
         </section>
+      ) : filteredPosts.length === 0 ? (
+        <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-16 sm:px-8 lg:px-10">
+          <EmptyState
+            icon="book-open"
+            eyebrow={posts.length === 0 ? "The journal is quiet" : "No matches"}
+            title={
+              posts.length === 0
+                ? "Published stories will appear here."
+                : "Try another search or topic."
+            }
+            description={
+              posts.length === 0
+                ? "When a story is published from the writing desk, it becomes readable here automatically."
+                : "No published essays matched your current search or tag filter."
+            }
+            action={
+              posts.length === 0 ? (
+                <Link to="/posts/new">
+                  <Button variant="primary">Write the first story</Button>
+                </Link>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSearch("");
+                    setSelectedTag("all");
+                  }}
+                >
+                  Reset filters
+                </Button>
+              )
+            }
+          />
+        </section>
+      ) : (
+        <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
+          {/* Lead Featured Story */}
+          {leadPost && (
+            <EditorialFadeIn className="min-w-0">
+              <article className="group grid gap-8 border-b border-[var(--color-outline-variant)] pb-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/stories/${leadPost.id}`)}
+                  className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-left"
+                >
+                  {leadPost.coverMediaId && mediaUrls[leadPost.coverMediaId] ? (
+                    <img
+                      src={mediaUrls[leadPost.coverMediaId]}
+                      alt={leadPost.title}
+                      fetchPriority="high"
+                      decoding="async"
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <span className="font-display text-[92px] italic text-[var(--color-outline)]/40">
+                        F
+                      </span>
+                    </div>
+                  )}
+                </button>
 
-        {error ? (
-          <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
-            <div className="mx-auto max-w-xl border-l-2 border-[var(--color-primary)] pl-5">
-              <p className="font-body text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-primary)]">
-                Unable to load
-              </p>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-body text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">
+                      Featured Story
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--color-outline)]">
+                      NO. 01
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--color-on-surface-variant)]">
+                      {getReadingTime(leadPost.content)} min read
+                    </span>
+                  </div>
 
-              <h2 className="mt-2 font-display text-[30px] leading-tight tracking-[-0.025em] text-[var(--color-on-surface)]">
-                The journal is taking a moment.
-              </h2>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/stories/${leadPost.id}`)}
+                    className="mt-4 block w-full text-left"
+                  >
+                    <h2 className="break-words [overflow-wrap:anywhere] font-display text-[28px] leading-[1.08] tracking-[-0.03em] text-[var(--color-on-surface)] transition-colors duration-[var(--motion-fast)] group-hover:text-[var(--color-primary)] min-[375px]:text-[34px] sm:text-[44px] sm:leading-[1.06]">
+                      {leadPost.title}
+                    </h2>
+                  </button>
 
-              <p className="mt-3 font-body text-[14px] leading-6 text-[var(--color-on-surface-variant)]">
-                {error}
-              </p>
-            </div>
-          </section>
-        ) : filteredPosts.length === 0 ? (
-          <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
-            <div className="mx-auto max-w-xl text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-surface-container-low)] text-[var(--color-on-surface-variant)]">
-                <Icon name="book-open" size={20} strokeWidth={1.6} />
-              </div>
+                  {leadPost.excerpt && (
+                    <p className="mt-4 break-words font-body text-[15px] leading-7 text-[var(--color-on-surface-variant)]">
+                      {leadPost.excerpt}
+                    </p>
+                  )}
 
-              <p className="mt-5 font-body text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
-                {posts.length === 0 ? "The journal is quiet" : "No matches"}
-              </p>
+                  {leadPost.tags.length > 0 && (
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {leadPost.tags.slice(0, 3).map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setSelectedTag(tag.toLowerCase())}
+                          className="min-h-[32px] max-w-full truncate rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 py-1 font-body text-[10px] font-semibold text-[var(--color-on-surface-variant)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                        >
+                          #{tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
-              <h2 className="mt-2 font-display text-[30px] leading-tight tracking-[-0.025em] text-[var(--color-on-surface)]">
-                {posts.length === 0
-                  ? "Published stories will appear here."
-                  : "Try another search."}
-              </h2>
+                  <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-outline-variant)] pt-5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
+                        {authorNames[leadPost.authorId] ?? "Author"}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[10px] text-[var(--color-on-surface-variant)]">
+                        {formatDate(leadPost.publishedAt ?? leadPost.createdAt)}
+                      </p>
+                    </div>
 
-              <p className="mt-3 font-body text-[14px] leading-6 text-[var(--color-on-surface-variant)]">
-                {posts.length === 0
-                  ? "When a story is published from the editor, it will appear here automatically."
-                  : "Search titles, excerpts, or tags to find another story."}
-              </p>
-            </div>
-          </section>
-        ) : (
-          <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
-            <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.8fr)]">
-              <div className="space-y-8">
-                {filteredPosts.map((post, index) => {
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate(`/stories/${leadPost.id}`)}
+                      className="shrink-0"
+                    >
+                      <span>Read essay</span>
+                      <Icon name="arrow-right" size={14} />
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            </EditorialFadeIn>
+          )}
+
+          {/* Archive Grid + Sticky Index */}
+          <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.75fr)]">
+            {restPosts.length > 0 ? (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 xl:gap-8">
+                {restPosts.map((post, index) => {
                   const imageUrl = post.coverMediaId
                     ? mediaUrls[post.coverMediaId]
                     : null;
 
-                  const authorName = authorNames[post.authorId] ?? "Author";
-
                   return (
-                    <article
+                    <EditorialFadeIn
                       key={post.id}
-                      className="group overflow-hidden rounded-[14px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] transition-[transform,box-shadow] duration-[var(--motion-normal)] hover:-translate-y-1 hover:shadow-[var(--shadow-md)]"
+                      delay={index * 0.05}
+                      className="h-full min-w-0"
                     >
-                      {imageUrl ? (
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/posts/${post.id}`)}
-                          aria-label={`Open ${post.title}`}
-                          className="!block w-full !bg-transparent !p-0 text-left"
-                        >
-                          <div className="flex min-h-0 w-full items-center justify-center overflow-hidden bg-[var(--color-surface-container-low)]">
-                            <img
-                              src={imageUrl}
-                              alt={post.title}
-                              loading={index === 0 ? "eager" : "lazy"}
-                              decoding="async"
-                              className="block max-h-[720px] max-w-full w-auto object-contain transition-transform duration-500 ease-out group-hover:scale-[1.01]"
-                            />
-                          </div>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/posts/${post.id}`)}
-                          aria-label={`Open ${post.title}`}
-                          className="!flex min-h-[360px] w-full items-center justify-center !bg-[var(--color-surface-container-low)] !p-0 text-left"
-                        >
-                          <div className="text-center">
-                            <span className="font-display text-[96px] font-semibold italic leading-none text-[var(--color-outline)]/40">
-                              F
-                            </span>
-
-                            <p className="mt-3 font-body text-[10px] uppercase tracking-[0.1em] text-[var(--color-on-surface-variant)]">
-                              Folio Journal
-                            </p>
-                          </div>
-                        </button>
-                      )}
-
-                      <div className="p-6 sm:p-8 lg:p-9">
-                        <div className="flex items-start justify-between gap-6">
-                          <div className="min-w-0">
-                            <p className="font-body text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
-                              {index === 0 ? "Featured story" : "Folio Journal"}
-                            </p>
-
-                            {post.tags.length > 0 && (
-                              <div className="mt-3 flex flex-wrap items-center gap-2">
-                                {post.tags.slice(0, 3).map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="rounded-full bg-[rgba(154,65,17,0.08)] px-2.5 py-1 font-body text-[10px] font-semibold text-[var(--color-primary)]"
-                                  >
-                                    #{tag}
-                                  </span>
-                                ))}
+                      <article className="group flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] transition-[transform,box-shadow,border-color] duration-[var(--motion-normal)] hover:-translate-y-0.5 hover:border-[var(--color-outline)] hover:shadow-[var(--shadow-md)]">
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/stories/${post.id}`)}
+                            className="block aspect-[16/10] w-full overflow-hidden bg-[var(--color-surface-container-low)] text-left"
+                          >
+                            {imageUrl ? (
+                              <img
+                                src={imageUrl}
+                                alt={post.title}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center">
+                                <span className="font-display text-[56px] italic text-[var(--color-outline)]/40">
+                                  F
+                                </span>
                               </div>
                             )}
-                          </div>
+                          </button>
 
-                          <span className="shrink-0 font-body text-[9px] font-semibold uppercase tracking-[0.1em] text-[var(--color-outline)]">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
+                          <div className="p-5 sm:p-6">
+                            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--color-on-surface-variant)]">
+                              <span className="text-[var(--color-primary)]">
+                                NO. {String(index + 2).padStart(2, "0")}
+                              </span>
+                              <span>{getReadingTime(post.content)} min read</span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/stories/${post.id}`)}
+                              className="mt-3 block w-full text-left"
+                            >
+                              <h3 className="break-words [overflow-wrap:anywhere] font-display text-[22px] leading-[1.14] tracking-[-0.02em] text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)] sm:text-[24px]">
+                                {post.title}
+                              </h3>
+                            </button>
+
+                            {post.excerpt && (
+                              <p className="mt-3 line-clamp-3 break-words font-body text-[13px] leading-6 text-[var(--color-on-surface-variant)]">
+                                {post.excerpt}
+                              </p>
+                            )}
+                          </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/posts/${post.id}`)}
-                          className="!mt-5 !block !w-full !bg-transparent !p-0 text-left"
-                        >
-                          <h2 className="max-w-4xl font-display text-[32px] leading-[1.06] tracking-[-0.03em] text-[var(--color-on-surface)] transition-colors duration-[var(--motion-fast)] group-hover:text-[var(--color-primary)] sm:text-[40px] lg:text-[46px]">
-                            {post.title}
-                          </h2>
-                        </button>
-
-                        <p className="mt-4 max-w-3xl font-body text-[14px] leading-6 text-[var(--color-on-surface-variant)] sm:text-[15px] sm:leading-7">
-                          {post.excerpt}
-                        </p>
-
-                        <div className="mt-7 flex items-end justify-between gap-5 border-t border-[var(--color-outline-variant)] pt-5">
-                          <div>
-                            <p className="font-body text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-on-surface-variant)]">
-                              Written by
+                        <div className="flex items-center justify-between gap-3 border-t border-[var(--color-outline-variant)] px-5 py-4 sm:px-6">
+                          <div className="min-w-0">
+                            <p className="truncate font-body text-[12px] font-medium text-[var(--color-on-surface)]">
+                              {authorNames[post.authorId] ?? "Author"}
                             </p>
-
-                            <p className="mt-1.5 font-body text-[12px] font-medium text-[var(--color-on-surface)]">
-                              {authorName}
+                            <p className="font-mono text-[10px] text-[var(--color-on-surface-variant)]">
+                              {formatDate(post.publishedAt ?? post.createdAt)}
                             </p>
                           </div>
 
                           <button
                             type="button"
-                            onClick={() => navigate(`/posts/${post.id}`)}
+                            onClick={() => navigate(`/stories/${post.id}`)}
                             aria-label={`Read ${post.title}`}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-outline-variant)] !bg-transparent !text-[var(--color-on-surface)] transition-[background-color,border-color,transform,color] duration-[var(--motion-fast)] hover:-translate-y-0.5 hover:!border-[var(--color-primary)] hover:!bg-[var(--color-primary)] hover:!text-white"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-outline-variant)] text-[var(--color-on-surface)] transition-colors group-hover:border-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-[var(--color-on-primary)] sm:h-8 sm:w-8"
                           >
-                            <Icon
-                              name="arrow-right"
-                              size={17}
-                              strokeWidth={1.8}
-                            />
+                            <Icon name="arrow-right" size={14} />
                           </button>
                         </div>
-                      </div>
-                    </article>
+                      </article>
+                    </EditorialFadeIn>
                   );
                 })}
               </div>
+            ) : (
+              <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-outline-variant)] p-8 text-center">
+                <p className="font-body text-[13px] text-[var(--color-on-surface-variant)]">
+                  Showing the featured story above. Publish more stories to
+                  populate the archive grid.
+                </p>
+              </div>
+            )}
 
-              <aside className="self-start lg:sticky lg:top-6">
-                <div className="overflow-hidden rounded-[14px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)]">
-                  <div className="flex items-end justify-between gap-4 border-b border-[var(--color-outline-variant)] px-5 py-5 sm:px-6">
-                    <div>
-                      <p className="font-body text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
-                        The journal
-                      </p>
-
-                      <h2 className="mt-1.5 font-display text-[24px] leading-none tracking-[-0.025em] text-[var(--color-on-surface)]">
-                        Latest stories
-                      </h2>
-                    </div>
-
-                    <span className="font-body text-[10px] font-medium tabular-nums text-[var(--color-on-surface-variant)]">
-                      {latestPosts.length}
-                    </span>
+            <aside className="min-w-0 self-start lg:sticky lg:top-24">
+              <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
+                <div className="flex items-end justify-between border-b border-[var(--color-outline-variant)] px-5 py-4">
+                  <div>
+                    <p className="font-body text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
+                      Issue Index
+                    </p>
+                    <h2 className="mt-1 font-display text-[22px] leading-none tracking-[-0.02em] text-[var(--color-on-surface)]">
+                      Latest Dispatches
+                    </h2>
                   </div>
-
-                  <div className="divide-y divide-[var(--color-outline-variant)]">
-                    {latestPosts.map((post, index) => (
-                      <button
-                        key={post.id}
-                        type="button"
-                        onClick={() => navigate(`/posts/${post.id}`)}
-                        className="group flex w-full items-start gap-4 !bg-transparent px-5 py-5 text-left transition-colors duration-[var(--motion-fast)] hover:!bg-[var(--color-surface-container-low)] sm:px-6"
-                      >
-                        <span className="pt-0.5 font-display text-[17px] leading-none text-[var(--color-outline)]">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-display text-[18px] leading-[1.15] tracking-[-0.02em] text-[var(--color-on-surface)] transition-colors duration-[var(--motion-fast)] group-hover:text-[var(--color-primary)]">
-                            {post.title}
-                          </span>
-
-                          <span className="mt-2 block line-clamp-2 font-body text-[10px] leading-5 text-[var(--color-on-surface-variant)]">
-                            {post.excerpt}
-                          </span>
-
-                          <span className="mt-2.5 block font-body text-[9px] font-medium uppercase tracking-[0.08em] text-[var(--color-on-surface-variant)]">
-                            {authorNames[post.authorId] ?? "Author"}
-                          </span>
-                        </span>
-
-                        <Icon
-                          name="arrow-right"
-                          size={14}
-                          strokeWidth={1.7}
-                          className="mt-0.5 shrink-0 text-[var(--color-outline)] transition-[color,transform] duration-[var(--motion-fast)] group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]"
-                        />
-                      </button>
-                    ))}
-                  </div>
+                  <span className="font-mono text-[10px] text-[var(--color-on-surface-variant)]">
+                    {latestSidebarPosts.length}
+                  </span>
                 </div>
-              </aside>
-            </div>
-          </section>
-        )}
-      </main>
-    </div>
+
+                <div className="divide-y divide-[var(--color-outline-variant)]">
+                  {latestSidebarPosts.map((post, index) => (
+                    <button
+                      key={post.id}
+                      type="button"
+                      onClick={() => navigate(`/stories/${post.id}`)}
+                      className="group flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors hover:bg-[var(--color-surface-container-low)]"
+                    >
+                      <span className="pt-0.5 font-mono text-[11px] text-[var(--color-outline)]">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words [overflow-wrap:anywhere] font-display text-[17px] leading-[1.2] tracking-[-0.015em] text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)]">
+                          {post.title}
+                        </span>
+                        <span className="mt-1.5 block font-mono text-[10px] text-[var(--color-on-surface-variant)]">
+                          {authorNames[post.authorId] ?? "Author"} ·{" "}
+                          {getReadingTime(post.content)}m
+                        </span>
+                      </span>
+                      <Icon
+                        name="arrow-right"
+                        size={14}
+                        className="mt-1 shrink-0 text-[var(--color-outline)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      )}
+    </main>
   );
 }
 

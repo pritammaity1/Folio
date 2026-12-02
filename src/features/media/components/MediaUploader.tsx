@@ -211,10 +211,10 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={[
-          "mt-5 flex min-h-[210px] flex-col items-center justify-center",
+          "mt-5 flex min-h-[170px] flex-col items-center justify-center sm:min-h-[210px]",
           "rounded-[var(--radius-sm)]",
           "border border-dashed",
-          "px-6 py-10 text-center",
+          "px-4 py-7 text-center sm:px-6 sm:py-10",
           "transition-[background-color,border-color]",
           "duration-[var(--motion-fast)]",
           isDragging
@@ -321,13 +321,13 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
             <button
               type="button"
               onClick={handleCancel}
               disabled={isUploading}
               className={[
-                "rounded-[var(--radius-sm)] px-3 py-2",
+                "flex-1 rounded-[var(--radius-sm)] px-3 py-2 sm:flex-initial",
                 "font-body text-[11px] font-semibold",
                 "text-[var(--color-on-surface-variant)]",
                 "transition-[background-color,color]",
@@ -348,7 +348,7 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
               onClick={handleUpload}
               disabled={isUploading}
               className={[
-                "inline-flex min-w-[108px] items-center justify-center gap-2",
+                "inline-flex min-w-[108px] flex-1 items-center justify-center gap-2 sm:flex-initial",
                 "rounded-[var(--radius-sm)]",
                 "bg-[var(--color-primary)]",
                 "px-3.5 py-2",

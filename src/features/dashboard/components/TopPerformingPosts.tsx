@@ -1,95 +1,106 @@
 import { Link } from "react-router-dom";
-import Icon from "../../../components/ui/Icon/Icon";
+import Card, { CardHeader } from "../../../components/ui/Card";
+import EmptyState from "../../../components/ui/EmptyState";
+import Button from "../../../components/ui/Button";
+import { Icon } from "../../../components/ui/Icon/Icon";
+import { formatDate, getReadingTime } from "../../../utils/format";
+import type { Post } from "../../../types/post";
 
-export function TopPerformingPosts() {
+interface TopPerformingPostsProps {
+  posts: Post[];
+}
+
+export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
+  const publishedPosts = posts
+    .filter((post) => post.status === "published")
+    .slice(0, 4);
+
   return (
-    <article
-      className={[
-        "overflow-hidden rounded-[var(--radius-md)]",
-        "border border-[var(--color-outline-variant)]",
-        "bg-[var(--color-surface)]",
-        "shadow-[var(--shadow-xs)]",
-        "transition-[transform,box-shadow,border-color]",
-        "duration-[var(--motion-normal)]",
-        "ease-[var(--ease-standard)]",
-        "animate-[card-enter_500ms_var(--ease-standard)_both]",
-        "hover:-translate-y-0.5",
-        "hover:shadow-[var(--shadow-md)]",
-        "hover:border-[var(--color-outline)]",
-        "active:translate-y-0",
-      ].join(" ")}
-    >
-      <div className="flex items-center justify-between border-b border-[var(--color-outline-variant)] px-5 py-5 sm:px-6">
-        <div>
-          <p className="font-body text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-on-surface-variant)]">
-            TOP PERFORMING POSTS
+    <Card className="flex h-full flex-col">
+      <CardHeader className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
+            Live Issues
           </p>
-          <h2 className="mt-1 font-display text-[25px] leading-tight tracking-[-0.02em] text-[var(--color-on-surface)]">
-            Reader favorites
+          <h2 className="mt-1 font-display text-[23px] leading-tight tracking-[-0.02em] text-[var(--color-on-surface)]">
+            Published highlights
           </h2>
         </div>
 
         <Link
-          to="/posts"
-          aria-label="View posts"
-          className={[
-            "flex h-9 w-9 items-center justify-center rounded-full",
-            "text-[var(--color-primary)]",
-            "transition-[background-color, color, transform]",
-            "duration-[var(--motion-fast)]",
-            "ease-[var(--ease-standard)]",
-            "hover:bg-[var(--color-surface-container-low)]",
-            "hover:text-[var(--color-primary-container)]",
-            "active:translate-x-px",
-            "focus-visible:outline-2",
-            "focus-visible:outline-[var(--color-primary)]",
-            "focus-visible:outline-offset-2",
-          ].join(" ")}
+          to="/blog"
+          aria-label="Open public journal"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-outline-variant)] text-[var(--color-on-surface-variant)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] sm:h-8 sm:w-8"
         >
-          <Icon name="chevron-right" size={19} strokeWidth={1.9} />
+          <Icon name="external-link" size={14} />
         </Link>
-      </div>
+      </CardHeader>
 
-      <div className="flex min-h-[270px] flex-col items-center justify-center px-6 py-10 text-center">
-        <div
-          className={[
-            "flex h-12 w-12 items-center justify-center",
-            "rounded-full",
-            "bg-[var(--color-surface-container-low)]",
-            "text-[var(--color-on-surface-variant)]",
-          ].join(" ")}
-        >
-          <Icon name="posts" size={22} strokeWidth={1.7} />
+      {publishedPosts.length === 0 ? (
+        <div className="flex flex-1 items-center p-4 sm:p-5">
+          <EmptyState
+            className="w-full py-10"
+            icon="book-open"
+            title="No published issues yet"
+            description="Publish a story to feature it live in the Journal."
+            action={
+              <Link to="/posts/new">
+                <Button variant="primary" size="sm">
+                  Publish first story
+                </Button>
+              </Link>
+            }
+          />
         </div>
+      ) : (
+        <div className="divide-y divide-[var(--color-outline-variant)]">
+          {publishedPosts.map((post, index) => (
+            <div
+              key={post.id}
+              className="group flex items-start justify-between gap-2.5 px-4 py-4 transition-colors hover:bg-[var(--color-surface-container-low)] sm:gap-4 sm:px-6"
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-3.5">
+                <span className="mt-1 shrink-0 font-mono text-[11px] font-semibold text-[var(--color-primary)]">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    to={`/stories/${post.id}`}
+                    className="block truncate font-display text-[17px] leading-snug tracking-[-0.015em] text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)] sm:text-[18px]"
+                  >
+                    {post.title}
+                  </Link>
+                  <p className="mt-1 truncate font-mono text-[10px] text-[var(--color-on-surface-variant)]">
+                    {formatDate(post.publishedAt ?? post.createdAt)} ·{" "}
+                    {getReadingTime(post.content)} min read
+                  </p>
+                </div>
+              </div>
 
-        <p className="mt-4 font-body text-[14px] text-[var(--color-on-surface-variant)]">
-          Published stories will appear here.
-        </p>
-
-        <Link
-          to="/posts"
-          className={[
-            "mt-5 inline-flex items-center gap-2",
-            "rounded-[var(--radius-md)]",
-            "bg-[var(--color-primary)]",
-            "px-4 py-2.5",
-            "font-body text-[13px] font-semibold",
-            "text-[var(--color-on-primary)]",
-            "transition-[background-color,transform,box-shadow]",
-            "duration-[var(--motion-fast)]",
-            "ease-[var(--ease-standard)]",
-            "hover:bg-[var(--color-primary-container)]",
-            "hover:shadow-[var(--shadow-sm)]",
-            "active:translate-y-px",
-            "focus-visible:outline-2",
-            "focus-visible:outline-[var(--color-primary)]",
-            "focus-visible:outline-offset-2",
-          ].join(" ")}
-        >
-          <span>View posts</span>
-          <Icon name="chevron-right" size={16} strokeWidth={2} />
-        </Link>
-      </div>
-    </article>
+              <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                <Link
+                  to={`/posts/${post.id}/edit`}
+                  aria-label={`Edit ${post.title}`}
+                  title="Edit story"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-primary)] sm:h-8 sm:w-8"
+                >
+                  <Icon name="pencil" size={13} />
+                </Link>
+                <Link
+                  to={`/stories/${post.id}`}
+                  aria-label={`Read ${post.title}`}
+                  title="Read in Journal"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-primary)] sm:h-8 sm:w-8"
+                >
+                  <Icon name="arrow-up-right" size={14} />
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
+
+export default TopPerformingPosts;

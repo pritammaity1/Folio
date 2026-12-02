@@ -16,10 +16,11 @@ interface EditorSideBarProps {
   hasTitle: boolean;
   hasExcerpt: boolean;
   hasCoverImage: boolean;
+  status?: PostStatus;
+  onStatusChange?: (status: PostStatus) => void;
   onSaveDraft: () => void;
   onPublish: () => void;
   onTagsChange: (tags: string[]) => void;
-  onStatusChange?: (status: PostStatus) => void;
 }
 
 function EditorSideBar({
@@ -34,16 +35,20 @@ function EditorSideBar({
   hasTitle,
   hasExcerpt,
   hasCoverImage,
+  status,
+  onStatusChange,
   onSaveDraft,
   onPublish,
   onTagsChange,
 }: EditorSideBarProps) {
   return (
     <aside className="min-w-0">
-      <div className="space-y-4 lg:sticky lg:top-6">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto">
         <PublishPanel
           saving={saving}
           disabled={disabled}
+          status={status}
+          onStatusChange={onStatusChange}
           onSaveDraft={onSaveDraft}
           onPublish={onPublish}
         />

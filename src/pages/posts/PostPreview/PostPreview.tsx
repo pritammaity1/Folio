@@ -1,97 +1,87 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { toast } from "react-toastify";
 
+import ConfirmDialog from "../../../components/feedback/ConfirmDialog";
+import Button from "../../../components/ui/Button";
+import EmptyState from "../../../components/ui/EmptyState";
 import { Icon } from "../../../components/ui/Icon/Icon";
+import Skeleton from "../../../components/ui/Skeleton";
+import { ReadingProgress } from "../../../components/motion/EditorialMotion";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import PostStatusBadge from "../../../features/posts/components/PostStatusBadge";
 import { getMediaById } from "../../../services/firebase/media";
 import { deletePost, getPost } from "../../../services/firebase/posts";
+import { getUserName } from "../../../services/firebase/user";
+import { formatDate, getReadingTime } from "../../../utils/format";
 import type { Post } from "../../../types/post";
 
-function formatDate(value: unknown) {
-  if (!value) {
-    return "—";
+interface PostPreviewProps {
+  publicReader?: boolean;
+}
+
+interface HeadingEntry {
+  id: string;
+  text: string;
+  level: "h2" | "h3";
+}
+
+function injectHeadingAnchors(html: string): {
+  html: string;
+  headings: HeadingEntry[];
+} {
+  if (typeof DOMParser === "undefined" || !html) {
+    return { html, headings: [] };
   }
 
   try {
-    let date: Date;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, "text/html");
+    const headings: HeadingEntry[] = [];
+    const elements = doc.body.querySelectorAll("h2, h3");
 
-    if (value instanceof Date) {
-      date = value;
-    } else if (
-      typeof value === "object" &&
-      value !== null &&
-      "toDate" in value &&
-      typeof (
-        value as {
-          toDate?: unknown;
-        }
-      ).toDate === "function"
-    ) {
-      date = (
-        value as {
-          toDate: () => Date;
-        }
-      ).toDate();
-    } else {
-      date = new Date(value as string | number);
-    }
+    elements.forEach((el, index) => {
+      const text = el.textContent?.trim();
+      if (!text) return;
+      const slug = text
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+      const id = `${slug || "section"}-${index + 1}`;
+      el.setAttribute("id", id);
+      el.classList.add("scroll-mt-24");
+      headings.push({
+        id,
+        text,
+        level: el.tagName.toLowerCase() === "h3" ? "h3" : "h2",
+      });
+    });
 
-    if (Number.isNaN(date.getTime())) {
-      return "—";
-    }
-
-    return new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(date);
+    return { html: doc.body.innerHTML, headings };
   } catch {
-    return "—";
+    return { html, headings: [] };
   }
 }
 
-function getReadingTime(content: string) {
-  const plainText = content
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!plainText) {
-    return 1;
-  }
-
-  const wordCount = plainText.split(" ").length;
-
-  return Math.max(1, Math.ceil(wordCount / 200));
-}
-
-function PostPreview() {
-  const { id } = useParams<{
-    id: string;
-  }>();
-
+function PostPreview({ publicReader = false }: PostPreviewProps) {
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const actionMenuRef = useRef<HTMLDivElement | null>(null);
-
   const [post, setPost] = useState<Post | null>(null);
-
+  const [authorName, setAuthorName] = useState<string>("Editorial Author");
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const [loading, setLoading] = useState(true);
-
   const [notFound, setNotFound] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
-
-  const [menuOpen, setMenuOpen] = useState(false);
-
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-
   const [deleting, setDeleting] = useState(false);
+
+  const backHref = publicReader ? "/blog" : "/posts";
+  const backLabel = publicReader ? "Back to Journal" : "Back to Stories";
 
   useEffect(() => {
     let cancelled = false;
@@ -109,10 +99,7 @@ function PostPreview() {
         setNotFound(false);
 
         const nextPost = await getPost(id);
-
-        if (cancelled) {
-          return;
-        }
+        if (cancelled) return;
 
         if (!nextPost) {
           setPost(null);
@@ -124,30 +111,34 @@ function PostPreview() {
         setPost(nextPost);
         setCoverImageUrl(null);
 
-        if (nextPost.coverMediaId) {
-          try {
-            const media = await getMediaById(nextPost.coverMediaId);
+        const [mediaResult, authorResult] = await Promise.allSettled([
+          nextPost.coverMediaId
+            ? getMediaById(nextPost.coverMediaId)
+            : Promise.resolve(null),
+          nextPost.authorId
+            ? getUserName(nextPost.authorId)
+            : Promise.resolve(null),
+        ]);
 
-            if (!cancelled && media && media.status === "active" && media.url) {
-              setCoverImageUrl(media.url);
-            }
-          } catch (mediaError) {
-            console.error("Failed to load post cover image.", mediaError);
+        if (cancelled) return;
 
-            if (!cancelled) {
-              setCoverImageUrl(null);
-            }
-          }
+        if (
+          mediaResult.status === "fulfilled" &&
+          mediaResult.value &&
+          mediaResult.value.status === "active" &&
+          mediaResult.value.url
+        ) {
+          setCoverImageUrl(mediaResult.value.url);
+        }
+
+        if (authorResult.status === "fulfilled" && authorResult.value) {
+          setAuthorName(authorResult.value);
         }
 
         setLoading(false);
       } catch (loadError) {
-        if (cancelled) {
-          return;
-        }
-
+        if (cancelled) return;
         console.error("Failed to load post:", loadError);
-
         setPost(null);
         setError("Unable to load this story.");
         setLoading(false);
@@ -155,142 +146,71 @@ function PostPreview() {
     }
 
     void loadPost();
-
     return () => {
       cancelled = true;
     };
   }, [id]);
 
-  useEffect(() => {
-    if (!menuOpen) {
-      return;
-    }
+  const readingTime = useMemo(
+    () => (post ? getReadingTime(post.content ?? "") : 1),
+    [post],
+  );
 
-    function handlePointerDown(event: MouseEvent) {
-      const target = event.target as Node | null;
-
-      if (
-        actionMenuRef.current &&
-        target &&
-        !actionMenuRef.current.contains(target)
-      ) {
-        setMenuOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [menuOpen]);
-
-  const readingTime = useMemo(() => {
-    if (!post) {
-      return 1;
-    }
-
-    return getReadingTime(post.content ?? "");
-  }, [post]);
+  const parsedContent = useMemo(
+    () => injectHeadingAnchors(post?.content ?? ""),
+    [post?.content],
+  );
 
   const canEdit = Boolean(user && post && post.authorId === user.uid);
 
-  const canDelete = canEdit;
-
-  function openDeleteDialog() {
-    if (!canDelete) {
-      toast.error("Only the owner of this story can delete it.");
-
-      return;
+  async function handleCopyShareLink() {
+    if (!post) return;
+    const url = `${window.location.origin}/stories/${post.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      toast.success("Story link copied to clipboard.");
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.error("Unable to copy story link.");
     }
-
-    setMenuOpen(false);
-    setDeleteDialogOpen(true);
-  }
-
-  function closeDeleteDialog() {
-    if (deleting) {
-      return;
-    }
-
-    setDeleteDialogOpen(false);
   }
 
   async function handleDelete() {
-    if (!post || !user) {
-      return;
-    }
-
-    if (post.authorId !== user.uid) {
+    if (!post || !user || post.authorId !== user.uid) {
       toast.error("Only the owner of this story can delete it.");
-
       setDeleteDialogOpen(false);
       return;
     }
 
     try {
       setDeleting(true);
-
       await deletePost(post.id);
-
       toast.success("Story deleted successfully.");
-
       setDeleteDialogOpen(false);
-
-      navigate("/posts", {
-        replace: true,
-      });
+      navigate("/posts", { replace: true });
     } catch (deleteError) {
       console.error("Failed to delete post:", deleteError);
-
-      const message =
+      toast.error(
         deleteError instanceof Error
           ? deleteError.message
-          : "Failed to delete the story.";
-
-      toast.error(message);
-
+          : "Failed to delete the story.",
+      );
       setDeleting(false);
     }
   }
 
   if (loading) {
     return (
-      <main className="min-h-screen">
-        <div className="mx-auto max-w-6xl px-5 py-7 sm:px-8 lg:px-10">
-          <div className="flex items-center justify-between">
-            <div className="h-4 w-28 animate-pulse rounded bg-black/10" />
-
-            <div className="h-10 w-28 animate-pulse rounded-xl bg-black/10" />
-          </div>
-
-          <div className="mt-14 max-w-4xl sm:mt-16">
-            <div className="h-4 w-28 animate-pulse rounded bg-black/10" />
-
-            <div className="mt-5 h-16 w-4/5 animate-pulse rounded-xl bg-black/10" />
-
-            <div className="mt-5 h-5 w-3/5 animate-pulse rounded bg-black/10" />
-
-            <div className="mt-5 h-4 w-32 animate-pulse rounded bg-black/10" />
-          </div>
-
-          <div className="mt-10 aspect-[16/6.7] animate-pulse rounded-[26px] bg-black/10" />
-
-          <div className="mx-auto mt-12 max-w-[720px] space-y-4">
-            <div className="h-5 w-full animate-pulse rounded bg-black/10" />
-            <div className="h-5 w-full animate-pulse rounded bg-black/10" />
-            <div className="h-5 w-4/5 animate-pulse rounded bg-black/10" />
-          </div>
+      <main className="mx-auto max-w-4xl px-5 py-10 sm:px-8">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="mt-12 h-14 w-4/5" />
+        <Skeleton className="mt-5 h-6 w-3/5" />
+        <Skeleton className="mt-10 aspect-[16/8] w-full rounded-[var(--radius-lg)]" />
+        <div className="mx-auto mt-12 max-w-[66ch] space-y-4">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-4/5" />
         </div>
       </main>
     );
@@ -298,269 +218,286 @@ function PostPreview() {
 
   if (error) {
     return (
-      <main className="min-h-screen px-5 py-7 sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-6xl">
-          <Link
-            to="/posts"
-            className="inline-flex items-center gap-2 text-sm font-medium text-black/55 transition-colors hover:text-black"
-          >
-            <Icon name="arrow-left" size={16} />
-            Back to Posts
-          </Link>
-
-          <div className="mx-auto mt-20 max-w-lg rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-600">
-              <Icon name="triangle-alert" size={19} />
-            </div>
-
-            <h1 className="mt-5 text-xl font-semibold tracking-tight text-black">
-              Unable to load story
-            </h1>
-
-            <p className="mt-2 text-sm leading-6 text-black/60">{error}</p>
-          </div>
-        </div>
+      <main className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
+        <Link
+          to={backHref}
+          className="inline-flex items-center gap-2 font-body text-[13px] font-medium text-[var(--color-on-surface-variant)] hover:text-[var(--color-primary)]"
+        >
+          <Icon name="arrow-left" size={15} />
+          {backLabel}
+        </Link>
+        <EmptyState
+          className="mt-8"
+          icon="triangle-alert"
+          title="Unable to load story"
+          description={error}
+        />
       </main>
     );
   }
 
   if (notFound || !post) {
     return (
-      <main className="min-h-screen px-5 py-7 sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-6xl">
-          <Link
-            to="/posts"
-            className="inline-flex items-center gap-2 text-sm font-medium text-black/55 transition-colors hover:text-black"
-          >
-            <Icon name="arrow-left" size={16} />
-            Back to Posts
-          </Link>
-
-          <div className="mx-auto mt-20 max-w-lg rounded-2xl border border-black/10 bg-white p-9 text-center shadow-[0_10px_30px_rgba(0,0,0,0.04)]">
-            <h1 className="text-2xl font-semibold tracking-tight text-black">
-              Story not found
-            </h1>
-
-            <p className="mt-3 text-sm leading-6 text-black/55">
-              This story may have been removed or is no longer available.
-            </p>
-          </div>
-        </div>
+      <main className="mx-auto max-w-3xl px-5 py-14 sm:px-8">
+        <Link
+          to={backHref}
+          className="inline-flex items-center gap-2 font-body text-[13px] font-medium text-[var(--color-on-surface-variant)] hover:text-[var(--color-primary)]"
+        >
+          <Icon name="arrow-left" size={15} />
+          {backLabel}
+        </Link>
+        <EmptyState
+          className="mt-8"
+          icon="book-open"
+          title="Story not found"
+          description="This story may have been removed or is no longer available."
+        />
       </main>
     );
   }
 
+  const showToc = parsedContent.headings.length >= 2;
+
   return (
     <>
-      <main className="min-h-screen">
-        <div className="mx-auto max-w-6xl px-5 py-7 sm:px-8 sm:py-8 lg:px-10">
-          <div className="flex items-center justify-between gap-4">
+      <ReadingProgress />
+
+      <main className="bg-[var(--color-background)] text-[var(--color-on-surface)]">
+        <article className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:py-12">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
-              to="/posts"
-              className="inline-flex items-center gap-2 text-sm font-medium text-black/55 transition-colors hover:text-black"
+              to={backHref}
+              className="inline-flex min-h-[36px] items-center gap-2 py-1.5 font-body text-[13px] font-medium text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)]"
             >
-              <Icon name="arrow-left" size={16} />
-              Back to Posts
+              <Icon name="arrow-left" size={15} />
+              <span>{backLabel}</span>
             </Link>
 
-            {canEdit && (
-              <div className="flex items-center gap-2">
-                <Link
-                  to={`/posts/${post.id}/edit`}
-                  className="!bg-white inline-flex h-10 items-center gap-2 rounded-xl border border-black/10 px-4 text-sm font-semibold text-black shadow-[0_3px_12px_rgba(0,0,0,0.05)] transition-[background-color,border-color,box-shadow] hover:border-black/15 hover:bg-black/[0.02] hover:shadow-[0_5px_16px_rgba(0,0,0,0.07)]"
-                >
-                  <Icon name="file-text" size={16} />
-                  <span>Edit Story</span>
-                </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleCopyShareLink()}
+              >
+                <Icon name={copied ? "check" : "copy"} size={13} />
+                <span>{copied ? "Copied" : "Share"}</span>
+              </Button>
 
-                {canDelete && (
-                  <div ref={actionMenuRef} className="relative">
-                    <button
-                      type="button"
-                      aria-label="Story actions"
-                      aria-haspopup="menu"
-                      aria-expanded={menuOpen}
-                      onClick={() => setMenuOpen((current) => !current)}
-                      className="!bg-white inline-flex h-10 w-10 items-center justify-center rounded-xl border border-black/10 text-black/65 shadow-[0_3px_12px_rgba(0,0,0,0.05)] transition-[background-color,border-color,box-shadow,color] hover:border-black/15 hover:bg-black/[0.02] hover:text-black hover:shadow-[0_5px_16px_rgba(0,0,0,0.07)]"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="text-sm leading-none tracking-[0.17em]"
-                      >
-                        •••
-                      </span>
-                    </button>
+              {canEdit && (
+                <>
+                  <Link to={`/posts/${post.id}/edit`}>
+                    <Button variant="primary" size="sm">
+                      <Icon name="pencil" size={13} />
+                      <span>Edit Story</span>
+                    </Button>
+                  </Link>
 
-                    {menuOpen && (
-                      <div
-                        role="menu"
-                        className="absolute right-0 top-full z-30 mt-2 w-44 overflow-hidden rounded-xl border border-black/10 bg-white p-1 shadow-[0_16px_42px_rgba(0,0,0,0.12)]"
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label="Story actions"
                       >
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={openDeleteDialog}
-                          className="!bg-transparent !text-red-600 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:!bg-red-50"
+                        <Icon name="more-horizontal" size={16} />
+                      </Button>
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Portal>
+                      <DropdownMenu.Content
+                        align="end"
+                        sideOffset={8}
+                        className="z-[var(--z-dropdown)] w-44 rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)] animate-[fadeIn_140ms_ease-out]"
+                      >
+                        <DropdownMenu.Item
+                          onSelect={() => setDeleteDialogOpen(true)}
+                          className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-semibold text-[var(--color-error)] outline-none hover:bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)]"
                         >
-                          <Icon name="trash" size={16} strokeWidth={2} />
-                          Delete Story
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                          <Icon name="trash" size={14} />
+                          <span>Delete Story</span>
+                        </DropdownMenu.Item>
+                      </DropdownMenu.Content>
+                    </DropdownMenu.Portal>
+                  </DropdownMenu.Root>
+                </>
+              )}
+            </div>
           </div>
 
-          <header className="mt-14 max-w-[920px] sm:mt-16">
+          <header className="mx-auto mt-10 max-w-3xl text-left sm:mt-14">
             <div className="flex flex-wrap items-center gap-3">
-              <PostStatusBadge status={post.status} />
+              {!publicReader && <PostStatusBadge status={post.status} />}
 
-              <span className="text-sm text-black/40">
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-primary)]">
+                Folio Journal
+              </span>
+
+              <span className="text-[var(--color-outline)]" aria-hidden="true">
+                ·
+              </span>
+
+              <span className="font-mono text-[11px] text-[var(--color-on-surface-variant)]">
                 {formatDate(post.publishedAt ?? post.createdAt)}
+              </span>
+
+              <span className="text-[var(--color-outline)]" aria-hidden="true">
+                ·
+              </span>
+
+              <span className="font-mono text-[11px] text-[var(--color-on-surface-variant)]">
+                {readingTime} min read
               </span>
             </div>
 
-            <h1 className="mt-5 max-w-4xl font-serif text-[46px] font-semibold leading-[0.99] tracking-[-0.045em] text-black sm:text-6xl lg:text-[72px]">
+            <h1 className="mt-5 break-words [overflow-wrap:anywhere] font-display text-[30px] font-medium leading-[1.06] tracking-[-0.035em] text-[var(--color-on-surface)] min-[375px]:text-[38px] sm:text-[52px] sm:leading-[1.04] lg:text-[62px]">
               {post.title}
             </h1>
 
             {post.excerpt && (
-              <p className="mt-6 max-w-3xl text-[18px] leading-8 text-black/58 sm:text-[19px]">
+              <p className="mt-5 break-words font-display text-[18px] italic leading-relaxed text-[var(--color-on-surface-variant)] sm:text-[21px]">
                 {post.excerpt}
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-black/40">
-              <span>{readingTime} min read</span>
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-[var(--color-outline-variant)] py-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-container-low)] font-display text-[15px] font-semibold text-[var(--color-primary)]">
+                  {authorName.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-body text-[13px] font-semibold text-[var(--color-on-surface)]">
+                    {authorName}
+                  </p>
+                  <p className="font-body text-[11px] text-[var(--color-on-surface-variant)]">
+                    Author
+                  </p>
+                </div>
+              </div>
 
               {post.tags && post.tags.length > 0 && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="h-1 w-1 rounded-full bg-black/18"
-                  />
-
-                  <span className="truncate">
-                    {post.tags.map((tag) => `#${tag}`).join("  ")}
-                  </span>
-                </>
+                <div className="flex flex-wrap items-center gap-2">
+                  {post.tags.map((tag) => (
+                    <Link
+                      key={tag}
+                      to={`/blog?q=${encodeURIComponent(tag)}`}
+                      className="inline-flex min-h-[32px] max-w-full items-center truncate rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 py-1 font-body text-[10px] font-semibold text-[var(--color-on-surface-variant)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                    >
+                      #{tag}
+                    </Link>
+                  ))}
+                </div>
               )}
             </div>
           </header>
 
-          <section aria-label="Story cover" className="mt-10 sm:mt-12">
-            {coverImageUrl ? (
-              <figure className="overflow-hidden rounded-[26px] border border-black/10 bg-white shadow-[0_14px_46px_rgba(0,0,0,0.06)]">
-                <img
-                  src={coverImageUrl}
-                  alt={post.title}
-                  className="block aspect-[16/6.7] w-full object-cover"
-                />
-              </figure>
-            ) : (
-              <div className="relative flex aspect-[16/6.7] items-center justify-center overflow-hidden rounded-[26px] border border-black/10 bg-white shadow-[0_14px_46px_rgba(0,0,0,0.05)]">
-                <div aria-hidden="true" className="absolute inset-0">
-                  <div className="absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/[0.035]" />
-                  <div className="absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/[0.035]" />
-                </div>
+          {coverImageUrl && (
+            <figure className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] shadow-[var(--shadow-sm)] sm:mt-12">
+              <img
+                src={coverImageUrl}
+                alt={post.title}
+                fetchPriority="high"
+                decoding="async"
+                className="block aspect-[16/9] max-h-[min(62dvh,560px)] w-full object-cover"
+              />
+            </figure>
+          )}
 
-                <div className="relative text-center">
-                  <div className="font-serif text-[92px] font-semibold leading-none tracking-[-0.08em] text-black/[0.055] sm:text-[108px]">
-                    F
-                  </div>
+          {showToc && (
+            <details className="mx-auto mt-8 max-w-[66ch] rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-4 py-3 shadow-[var(--shadow-xs)] lg:hidden">
+              <summary className="cursor-pointer font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
+                In this essay ({parsedContent.headings.length})
+              </summary>
+              <ul className="mt-3 space-y-2 border-t border-[var(--color-outline-variant)] pt-3">
+                {parsedContent.headings.map((heading) => (
+                  <li key={heading.id}>
+                    <a
+                      href={`#${heading.id}`}
+                      className={`block py-0.5 font-body text-[12px] leading-snug text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)] ${
+                        heading.level === "h3" ? "pl-3 text-[11px]" : ""
+                      }`}
+                    >
+                      {heading.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
 
-                  <div className="-mt-1 text-[9px] font-semibold uppercase tracking-[0.32em] text-black/20">
-                    Folio
-                  </div>
-                </div>
-              </div>
+          <div
+            className={
+              showToc
+                ? "mx-auto mt-8 grid max-w-5xl gap-10 lg:mt-12 lg:grid-cols-[220px_minmax(0,1fr)]"
+                : "mx-auto mt-10 max-w-[66ch] lg:mt-12"
+            }
+          >
+            {showToc && (
+              <aside className="hidden lg:block">
+                <nav
+                  aria-label="In this essay"
+                  className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-xs)]"
+                >
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
+                    In this essay
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {parsedContent.headings.map((heading) => (
+                      <li key={heading.id}>
+                        <a
+                          href={`#${heading.id}`}
+                          className={`block font-body text-[12px] leading-snug text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)] ${
+                            heading.level === "h3" ? "pl-3 text-[11px]" : ""
+                          }`}
+                        >
+                          {heading.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </aside>
             )}
-          </section>
 
-          <section className="mx-auto mt-14 max-w-[720px] sm:mt-16">
-            <div className="mb-9 h-px w-12 bg-black/12" />
+            <section className="min-w-0">
+              <div
+                className="editorial-prose editorial-prose-reader"
+                dangerouslySetInnerHTML={{ __html: parsedContent.html }}
+              />
+            </section>
+          </div>
 
-            <div
-              className="prose prose-neutral max-w-none text-[17px] leading-[1.85] text-black/78 prose-headings:mt-12 prose-headings:font-serif prose-headings:tracking-[-0.02em] prose-headings:text-black prose-p:my-6 prose-p:leading-[1.85] prose-a:text-black prose-a:underline prose-strong:text-black prose-blockquote:border-l-black/20 prose-blockquote:text-black/60 prose-img:my-10 prose-img:rounded-2xl"
-              dangerouslySetInnerHTML={{
-                __html: post.content ?? "",
-              }}
-            />
-          </section>
-
-          <footer className="mx-auto mt-16 max-w-[720px] border-t border-black/10 pb-10 pt-7">
+          <footer className="mx-auto mt-16 flex max-w-3xl flex-wrap items-center justify-between gap-4 border-t border-[var(--color-outline-variant)] pt-7 pb-8">
             <Link
-              to="/blog"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-black/55 transition-colors hover:text-black"
+              to={backHref}
+              className="inline-flex min-h-[36px] items-center gap-2 py-1.5 font-body text-[13px] font-semibold text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)]"
             >
-              <Icon name="arrow-left" size={16} />
-              All Stories
+              <Icon name="arrow-left" size={15} />
+              <span>All Stories</span>
             </Link>
+
+            {publicReader && user && (
+              <Link
+                to={`/posts/${post.id}`}
+                className="inline-flex min-h-[36px] items-center py-1.5 font-body text-[12px] font-medium text-[var(--color-primary)] hover:underline"
+              >
+                Open in Studio
+              </Link>
+            )}
           </footer>
-        </div>
+        </article>
       </main>
 
-      {deleteDialogOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-5 py-8"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closeDeleteDialog();
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-story-title"
-            aria-describedby="delete-story-description"
-            className="w-full max-w-md rounded-2xl border border-black/10 bg-white p-6 shadow-[0_28px_80px_rgba(0,0,0,0.20)] sm:p-7"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
-              <Icon name="x" size={19} strokeWidth={2} />
-            </div>
-
-            <h2
-              id="delete-story-title"
-              className="mt-5 text-xl font-semibold tracking-tight text-black"
-            >
-              Delete this story?
-            </h2>
-
-            <p
-              id="delete-story-description"
-              className="mt-3 text-sm leading-6 text-black/58"
-            >
-              This will permanently delete the story and clean up any unused
-              media associated with it. This action cannot be undone.
-            </p>
-
-            <div className="mt-7 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={closeDeleteDialog}
-                className="!bg-white rounded-xl border border-black/10 px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-black/[0.03] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={handleDelete}
-                className="!bg-red-600 inline-flex min-w-[122px] items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold !text-white transition-colors hover:!bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {deleting ? "Deleting..." : "Delete Story"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title="Delete this story?"
+        description="This will permanently delete the story and clean up any unused media associated with it."
+        itemName={post.title}
+        confirmLabel="Delete Story"
+        loading={deleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => {
+          if (!deleting) setDeleteDialogOpen(false);
+        }}
+      />
     </>
   );
 }

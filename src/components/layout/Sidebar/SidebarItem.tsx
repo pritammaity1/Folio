@@ -1,6 +1,8 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useMatch, useResolvedPath } from "react-router-dom";
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { Icon } from "../../ui/Icon/Icon";
 import type { IconName } from "../../ui/Icon/Icon";
+import { cn } from "../../../lib/cn";
 
 interface SidebarItemProps {
   label: string;
@@ -21,58 +23,66 @@ export function SidebarItem({
     path === "/posts" ||
     path === "/posts/new" ||
     path === "/media" ||
-    path === "/users" ||
     path === "/settings";
 
-  return (
+  const resolved = useResolvedPath(path);
+  const match = useMatch({ path: resolved.pathname, end: isExactRoute });
+  const isActive = Boolean(match);
+
+  const link = (
     <NavLink
       to={path}
       end={isExactRoute}
-      title={collapsed ? label : undefined}
-      className={({ isActive }) =>
-        [
-          "group flex min-h-9 items-center rounded-[var(--radius-md)]",
-          "font-body text-[13px] font-medium",
-          "transition-[background-color,color,transform]",
-          "duration-[var(--motion-fast)]",
-          "ease-[var(--ease-standard)]",
-          "focus-visible:outline-2",
-          "focus-visible:outline-[var(--color-primary)]",
-          "focus-visible:outline-offset-2",
-          collapsed ? "justify-center px-2" : "gap-2 px-3",
-          isActive
-            ? [
-                "bg-[var(--color-primary)]",
-                "!text-[var(--color-on-primary)]",
-                "font-semibold",
-              ].join(" ")
-            : [
-                "!text-[var(--color-on-surface)]",
-                "hover:bg-[var(--color-surface-container-high)]",
-                "hover:!text-[var(--color-on-surface)]",
-                "active:translate-y-px",
-              ].join(" "),
-        ].join(" ")
-      }
-    >
-      {({ isActive }) => (
-        <>
-          <Icon
-            name={icon}
-            size={18}
-            strokeWidth={1.8}
-            className={[
-              "shrink-0",
-              isActive
-                ? "!text-[var(--color-on-primary)]"
-                : "!text-[var(--color-on-surface)]",
-            ].join(" ")}
-          />
-
-          {!collapsed && <span className="truncate">{label}</span>}
-        </>
+      aria-label={collapsed ? label : undefined}
+      className={cn(
+        "group relative flex min-h-9 w-full min-w-0 items-center rounded-[var(--radius-sm)] font-body text-[13px]",
+        "transition-[background-color,color,border-color,box-shadow] duration-[var(--motion-fast)] ease-[var(--ease-standard)]",
+        "focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2",
+        collapsed ? "justify-center px-0" : "gap-2.5 px-3",
+        isActive
+          ? "border border-[var(--color-outline-variant)] bg-[var(--color-surface)] font-semibold text-[var(--color-on-surface)] shadow-[var(--shadow-xs)]"
+          : "border border-transparent font-medium text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-on-surface)]",
       )}
+    >
+      {isActive && !collapsed && (
+        <span
+          aria-hidden="true"
+          className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-full bg-[var(--color-primary)]"
+        />
+      )}
+      <Icon
+        name={icon}
+        size={16}
+        strokeWidth={isActive ? 2 : 1.75}
+        className={cn(
+          "shrink-0 transition-colors",
+          isActive
+            ? "text-[var(--color-primary)]"
+            : "text-[var(--color-on-surface-variant)] group-hover:text-[var(--color-on-surface)]",
+        )}
+      />
+      {!collapsed && <span className="min-w-0 truncate">{label}</span>}
     </NavLink>
+  );
+
+  if (!collapsed) {
+    return link;
+  }
+
+  return (
+    <Tooltip.Root delayDuration={180}>
+      <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content
+          side="right"
+          sideOffset={10}
+          className="z-[var(--z-dropdown)] rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-2.5 py-1.5 font-body text-[11px] font-semibold text-[var(--color-on-surface)] shadow-[var(--shadow-md)]"
+        >
+          {label}
+          <Tooltip.Arrow className="fill-[var(--color-outline-variant)]" />
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }
 

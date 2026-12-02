@@ -1,180 +1,205 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { Icon } from "../../ui/Icon/Icon";
 import { navigation } from "../../../config/navigation";
 import { SidebarItem } from "./SidebarItem";
 import { SidebarSection } from "./SidebarSection";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
+import { getDisplayName, getInitials } from "../../../utils/format";
+import { cn } from "../../../lib/cn";
 
-export function Sidebar() {
+interface SidebarProps {
+  onOpenCommand?: () => void;
+}
+
+export function Sidebar({ onOpenCommand }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const { user } = useAuth();
+
+  const userName = getDisplayName(user?.displayName, user?.email, "Editor");
+  const userInitial = getInitials(userName, "E");
 
   return (
-    <aside
-      className={[
-        "sticky top-0 hidden h-dvh shrink-0 self-start",
-        "flex-col overflow-hidden",
-        "border-r border-[var(--color-outline-variant)]",
-        "bg-[var(--color-surface-container-low)]",
-        "lg:flex",
-        "transition-[width]",
-        "duration-[var(--motion-slow)]",
-        "ease-[var(--ease-standard)]",
-        collapsed ? "w-[72px]" : "w-[218px]",
-      ].join(" ")}
-    >
-      {/* Sidebar header */}
-      <div
-        className={[
-          "relative flex h-16 min-h-16 shrink-0 items-center",
-          "border-b border-[var(--color-outline-variant)]",
-          collapsed ? "justify-center" : "justify-between px-4",
-        ].join(" ")}
+    <Tooltip.Provider>
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-dvh shrink-0 self-start flex-col overflow-hidden",
+          "border-r border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] lg:flex",
+          "transition-[width] duration-[var(--motion-slow)] ease-[var(--ease-standard)]",
+          collapsed ? "w-[72px]" : "w-[244px]",
+        )}
       >
-        {collapsed ? (
-          <>
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)]">
-              <span className="font-display text-sm font-semibold">F</span>
-            </div>
-
+        {/* Brand Header */}
+        <div
+          className={cn(
+            "flex h-[var(--header-height)] shrink-0 items-center border-b border-[var(--color-outline-variant)]",
+            collapsed ? "justify-center px-2" : "justify-between gap-2 px-3",
+          )}
+        >
+          {!collapsed ? (
+            <Link
+              to="/"
+              className="group flex min-w-0 items-center gap-2.5 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-xs)] transition-transform duration-[var(--motion-fast)] group-hover:-translate-y-px">
+                <span className="font-display text-[18px] font-semibold leading-none">
+                  F
+                </span>
+              </span>
+              <div className="flex min-w-0 flex-col justify-center">
+                <span className="block truncate font-display text-[19px] font-semibold leading-[1.05] tracking-[-0.02em] text-[var(--color-on-surface)]">
+                  Folio
+                </span>
+                <span className="mt-1 block truncate font-mono text-[9px] leading-none uppercase tracking-[0.14em] text-[var(--color-on-surface-variant)]">
+                  CMS Studio
+                </span>
+              </div>
+            </Link>
+          ) : (
             <button
               type="button"
               aria-label="Expand sidebar"
               title="Expand sidebar"
               onClick={() => setCollapsed(false)}
-              className={[
-                "absolute -right-1.5 top-1/2",
-                "-translate-y-1/2",
-                "flex h-8 w-8 shrink-0 items-center justify-center",
-                "rounded-[var(--radius-md)]",
-                "text-[var(--color-on-surface-variant)]",
-                "transition-[background-color,color]",
-                "duration-[var(--motion-fast)]",
-                "hover:bg-[var(--color-surface-container-high)]",
-                "hover:text-[var(--color-on-surface)]",
-                "focus-visible:outline-2",
-                "focus-visible:outline-[var(--color-primary)]",
-                "focus-visible:outline-offset-2",
-              ].join(" ")}
+              className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--color-primary-container)]"
             >
-              <Icon name="chevron-right" size={18} />
-            </button>
-          </>
-        ) : (
-          <>
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)]">
-                <span className="font-display text-sm font-semibold">F</span>
-              </div>
-
-              <span className="truncate font-display text-[19px] font-semibold tracking-tight text-[var(--color-on-surface)]">
-                Folio
+              <span className="font-display text-[17px] font-semibold leading-none">
+                F
               </span>
-            </div>
+            </button>
+          )}
 
+          {!collapsed && (
             <button
               type="button"
               aria-label="Collapse sidebar"
               title="Collapse sidebar"
               onClick={() => setCollapsed(true)}
-              className={[
-                "flex h-8 w-8 shrink-0 items-center justify-center",
-                "rounded-[var(--radius-md)]",
-                "text-[var(--color-on-surface-variant)]",
-                "transition-[background-color,color]",
-                "duration-[var(--motion-fast)]",
-                "hover:bg-[var(--color-surface-container-high)]",
-                "hover:text-[var(--color-on-surface)]",
-                "focus-visible:outline-2",
-                "focus-visible:outline-[var(--color-primary)]",
-                "focus-visible:outline-offset-2",
-              ].join(" ")}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container)] hover:text-[var(--color-on-surface)]"
             >
-              <Icon name="chevron-left" size={18} />
+              <Icon name="chevron-left" size={16} />
             </button>
-          </>
-        )}
-      </div>
+          )}
+        </div>
 
-      {/* Workspace selector */}
-      <div
-        className={[
-          "flex h-12 min-h-12 shrink-0 items-center",
-          collapsed ? "justify-center" : "px-2",
-        ].join(" ")}
-      >
-        {collapsed ? (
-          <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center"
-            aria-hidden="true"
+        {/* Studio Quick Actions */}
+        <div
+          className={cn(
+            "shrink-0 space-y-2 pt-3.5 pb-2",
+            collapsed ? "px-2.5" : "px-3",
+          )}
+        >
+          <Link
+            to="/posts/new"
+            title={collapsed ? "New Story" : undefined}
+            className={cn(
+              "flex h-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] font-body text-[12px] font-semibold text-[var(--color-on-primary)] shadow-[var(--shadow-xs)] transition-[background-color,box-shadow] duration-[var(--motion-fast)] hover:bg-[var(--color-primary-container)]",
+              collapsed ? "w-full px-0" : "w-full gap-2 px-3",
+            )}
           >
-            <Icon
-              name="chevron-down"
-              size={17}
-              className="!text-[var(--color-on-surface-variant)]"
-            />
-          </div>
-        ) : (
-          <button
-            type="button"
-            aria-label="Select workspace"
-            className={[
-              "flex h-9 w-full items-center justify-between",
-              "rounded-[var(--radius-md)]",
-              "bg-[var(--color-surface-container)]",
-              "px-2.5",
-              "transition-[background-color]",
-              "duration-[var(--motion-fast)]",
-              "hover:bg-[var(--color-surface-container-high)]",
-              "focus-visible:outline-2",
-              "focus-visible:outline-[var(--color-primary)]",
-              "focus-visible:outline-offset-2",
-            ].join(" ")}
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <span
-                className="h-2 w-2 shrink-0 rounded-full bg-[var(--color-primary)]"
-                aria-hidden="true"
-              />
+            <Icon name="pencil" size={14} strokeWidth={1.9} />
+            {!collapsed && <span>New Story</span>}
+          </Link>
 
-              <span className="truncate font-body text-[13px] font-semibold text-[var(--color-on-surface)]">
-                Folio Studio
+          {onOpenCommand && !collapsed && (
+            <button
+              type="button"
+              onClick={onOpenCommand}
+              className="flex h-8 w-full items-center justify-between rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-2.5 font-body text-[11px] text-[var(--color-on-surface-variant)] transition-colors hover:border-[var(--color-outline)] hover:text-[var(--color-on-surface)]"
+            >
+              <span className="flex items-center gap-2">
+                <Icon name="search" size={13} />
+                <span>Search studio...</span>
               </span>
-            </span>
+              <kbd className="rounded border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-1 font-mono text-[9px]">
+                ⌘K
+              </kbd>
+            </button>
+          )}
+        </div>
 
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center">
-              <Icon
-                name="chevron-down"
-                size={17}
-                className="!text-[var(--color-on-surface-variant)]"
-              />
-            </span>
-          </button>
-        )}
-      </div>
+        {/* Navigation Sections */}
+        <nav
+          aria-label="Studio navigation"
+          className={cn(
+            "min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-2",
+            collapsed ? "px-2.5" : "px-3",
+          )}
+        >
+          {navigation.map((section) => (
+            <SidebarSection
+              key={section.label}
+              label={section.label}
+              collapsed={collapsed}
+            >
+              {section.items.map((item) => (
+                <SidebarItem
+                  key={item.path}
+                  label={item.label}
+                  path={item.path}
+                  icon={item.icon}
+                  collapsed={collapsed}
+                />
+              ))}
+            </SidebarSection>
+          ))}
+        </nav>
 
-      {/* Navigation */}
-      <nav
-        aria-label="Primary navigation"
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-3"
-      >
-        {navigation.map((section) => (
-          <SidebarSection
-            key={section.label}
-            label={section.label}
-            collapsed={collapsed}
-          >
-            {section.items.map((item) => (
-              <SidebarItem
-                key={item.path}
-                label={item.label}
-                path={item.path}
-                icon={item.icon}
-                collapsed={collapsed}
-              />
-            ))}
-          </SidebarSection>
-        ))}
-      </nav>
-    </aside>
+        {/* Bottom Studio Footer */}
+        <div
+          className={cn(
+            "shrink-0 space-y-2 border-t border-[var(--color-outline-variant)] py-2.5",
+            collapsed ? "px-2.5" : "px-3",
+          )}
+        >
+          {!collapsed && (
+            <Link
+              to="/blog"
+              className="flex items-center justify-between rounded-[var(--radius-sm)] px-2.5 py-1.5 font-body text-[11px] font-medium text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container)] hover:text-[var(--color-on-surface)]"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Icon name="external-link" size={13} className="shrink-0" />
+                <span className="truncate">Public Journal</span>
+              </span>
+              <span className="inline-flex items-center gap-1 font-mono text-[9px] text-[var(--color-success)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" />
+                LIVE
+              </span>
+            </Link>
+          )}
+
+          {collapsed ? (
+            <button
+              type="button"
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              onClick={() => setCollapsed(false)}
+              className="flex h-9 w-full items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container)] hover:text-[var(--color-on-surface)]"
+            >
+              <Icon name="chevron-right" size={17} />
+            </button>
+          ) : (
+            <Link
+              to="/settings"
+              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-2 transition-colors hover:border-[var(--color-outline)]"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] font-body text-[11px] font-bold text-[var(--color-on-primary)]">
+                {userInitial}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-body text-[12px] font-semibold leading-tight text-[var(--color-on-surface)]">
+                  {userName}
+                </p>
+                <p className="truncate font-mono text-[9px] text-[var(--color-on-surface-variant)]">
+                  Studio Settings
+                </p>
+              </div>
+            </Link>
+          )}
+        </div>
+      </aside>
+    </Tooltip.Provider>
   );
 }
 

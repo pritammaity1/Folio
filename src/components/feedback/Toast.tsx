@@ -14,24 +14,30 @@ interface ToastProps {
 function getVariantStyles(variant: ToastVariant) {
   if (variant === "error") {
     return {
-      icon: "x" as const,
-      iconClass: "bg-red-50 text-red-600",
-      accentClass: "border-red-200",
+      icon: "triangle-alert" as const,
+      iconClass:
+        "bg-[color-mix(in_srgb,var(--color-error)_12%,transparent)] text-[var(--color-error)]",
+      accentClass:
+        "border-[color-mix(in_srgb,var(--color-error)_30%,transparent)]",
     };
   }
 
   if (variant === "info") {
     return {
       icon: "activity" as const,
-      iconClass: "bg-[var(--color-primary)]/8 text-[var(--color-primary)]",
-      accentClass: "border-[var(--color-primary)]/20",
+      iconClass:
+        "bg-[color-mix(in_srgb,var(--color-primary)_12%,transparent)] text-[var(--color-primary)]",
+      accentClass:
+        "border-[color-mix(in_srgb,var(--color-primary)_25%,transparent)]",
     };
   }
 
   return {
     icon: "check-circle" as const,
-    iconClass: "bg-emerald-50 text-emerald-600",
-    accentClass: "border-emerald-200",
+    iconClass:
+      "bg-[color-mix(in_srgb,var(--color-success)_12%,transparent)] text-[var(--color-success)]",
+    accentClass:
+      "border-[color-mix(in_srgb,var(--color-success)_28%,transparent)]",
   };
 }
 
@@ -65,14 +71,11 @@ export function Toast({
   return (
     <div
       className={[
-        "fixed bottom-5 right-5 z-[120]",
+        "fixed bottom-[calc(var(--mobile-navigation-height)+1rem+env(safe-area-inset-bottom))] right-4 z-[var(--z-toast)] lg:bottom-5 lg:right-5",
         "w-[min(380px,calc(100vw-2rem))]",
-        "overflow-hidden",
-        "rounded-[var(--radius-md)]",
-        "border",
+        "overflow-hidden rounded-[var(--radius-md)] border",
         styles.accentClass,
-        "bg-[var(--color-surface)]",
-        "shadow-[var(--shadow-lg)]",
+        "bg-[var(--color-surface)] shadow-[var(--shadow-lg)]",
         "animate-[toast-in_180ms_ease-out]",
       ].join(" ")}
       role="status"
@@ -81,15 +84,14 @@ export function Toast({
       <div className="flex items-center gap-3 px-4 py-3.5">
         <div
           className={[
-            "flex h-8 w-8 shrink-0 items-center justify-center",
-            "rounded-full",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
             styles.iconClass,
           ].join(" ")}
         >
           <Icon name={styles.icon} size={16} strokeWidth={1.9} />
         </div>
 
-        <p className="min-w-0 flex-1 font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
+        <p className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
           {message}
         </p>
 
@@ -97,18 +99,7 @@ export function Toast({
           type="button"
           onClick={onClose}
           aria-label="Dismiss notification"
-          className={[
-            "flex h-7 w-7 shrink-0 items-center justify-center",
-            "rounded-full",
-            "text-[var(--color-on-surface-variant)]",
-            "transition-[background-color,color]",
-            "duration-[var(--motion-fast)]",
-            "hover:bg-[var(--color-surface-container-low)]",
-            "hover:text-[var(--color-on-surface)]",
-            "focus-visible:outline-2",
-            "focus-visible:outline-[var(--color-primary)]",
-            "focus-visible:outline-offset-2",
-          ].join(" ")}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)]"
         >
           <Icon name="x" size={14} strokeWidth={1.9} />
         </button>

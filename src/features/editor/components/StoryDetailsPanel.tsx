@@ -136,7 +136,7 @@ function StoryDetailsPanel({
                     aria-label={`Remove ${tag} tag`}
                     title={`Remove ${tag} tag`}
                     className={[
-                      "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full",
+                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full sm:h-4 sm:w-4",
                       "text-[var(--color-on-surface-variant)]",
                       "transition-colors duration-[var(--motion-fast)]",
                       "hover:text-[var(--color-primary)]",
@@ -177,8 +177,8 @@ function StoryDetailsPanel({
         </div>
 
         <div className="mt-6 border-t border-[var(--color-outline-variant)] pt-5">
-          <div className="flex items-center justify-between gap-4">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+            <div className="min-w-0">
               <p className="font-body text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-on-surface-variant)]">
                 Story Type
               </p>
@@ -188,20 +188,20 @@ function StoryDetailsPanel({
               </p>
             </div>
 
-            <span className="rounded-full bg-[var(--color-surface-container-low)] px-2.5 py-1.5 font-body text-[10px] font-semibold text-[var(--color-on-surface-variant)]">
+            <span className="shrink-0 rounded-full bg-[var(--color-surface-container-low)] px-2.5 py-1.5 font-body text-[10px] font-semibold text-[var(--color-on-surface-variant)]">
               Standard
             </span>
           </div>
         </div>
 
         <div className="mt-5 border-t border-[var(--color-outline-variant)] pt-5">
-          <div className="flex items-center justify-between gap-4">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+            <div className="min-w-0">
               <p className="font-body text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-on-surface-variant)]">
                 Last Updated
               </p>
 
-              <p className="mt-1.5 font-body text-[11px] text-[var(--color-on-surface)]">
+              <p className="mt-1.5 break-words font-body text-[11px] text-[var(--color-on-surface)]">
                 {updatedLabel}
               </p>
             </div>
@@ -210,7 +210,7 @@ function StoryDetailsPanel({
               name="clock"
               size={15}
               strokeWidth={1.7}
-              className="text-[var(--color-on-surface-variant)]"
+              className="shrink-0 text-[var(--color-on-surface-variant)]"
             />
           </div>
         </div>

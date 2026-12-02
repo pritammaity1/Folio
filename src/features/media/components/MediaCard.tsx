@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Icon } from "../../../components/ui/Icon/Icon";
+import { formatDate, formatFileSize } from "../../../utils/format";
 import type { MediaAsset } from "../../../types/media";
 
 interface MediaCardProps {
@@ -6,149 +8,99 @@ interface MediaCardProps {
   onPreview?: (media: MediaAsset) => void;
 }
 
-function formatFileSize(size: number) {
-  if (size < 1024) {
-    return `${size} B`;
-  }
-
-  if (size < 1024 * 1024) {
-    return `${(size / 1024).toFixed(1)} KB`;
-  }
-
-  if (size < 1024 * 1024 * 1024) {
-    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-  }
-
-  return `${(size / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-}
-
-function formatDate(timestamp: MediaAsset["createdAt"]) {
-  return timestamp.toDate().toLocaleDateString([], {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 function getFileExtension(fileName: string) {
   const extension = fileName.split(".").pop();
-
-  if (!extension) {
-    return "FILE";
-  }
-
-  return extension.toUpperCase();
+  return extension ? extension.toUpperCase() : "FILE";
 }
 
 export function MediaCard({ media, onPreview }: MediaCardProps) {
+  const [copied, setCopied] = useState(false);
   const isImage = media.mimeType.startsWith("image/");
 
+  async function handleCopyUrl(event: React.MouseEvent) {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(media.url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
+  }
+
   return (
-    <article
-      className={[
-        "group overflow-hidden",
-        "rounded-[var(--radius-md)]",
-        "border border-[var(--color-outline-variant)]",
-        "bg-[var(--color-surface)]",
-        "shadow-[var(--shadow-xs)]",
-        "transition-[transform,box-shadow,border-color]",
-        "duration-[var(--motion-normal)]",
-        "ease-[var(--ease-standard)]",
-        "hover:-translate-y-0.5",
-        "hover:border-[var(--color-primary)]/30",
-        "hover:shadow-[var(--shadow-sm)]",
-      ].join(" ")}
-    >
-      <button
-        type="button"
-        onClick={() => onPreview?.(media)}
-        className={[
-          "relative block w-full overflow-hidden",
-          "bg-[var(--color-surface-container-low)]",
-          "focus-visible:outline-2",
-          "focus-visible:outline-[var(--color-primary)]",
-          "focus-visible:outline-offset-[-2px]",
-        ].join(" ")}
-        aria-label={`Preview ${media.fileName}`}
-      >
-        <div className="aspect-[4/3] w-full">
+    <article className="group overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] transition-[transform,box-shadow,border-color] duration-[var(--motion-normal)] hover:-translate-y-0.5 hover:border-[var(--color-outline)] hover:shadow-[var(--shadow-md)]">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--color-surface-container-low)]">
+        <button
+          type="button"
+          onClick={() => onPreview?.(media)}
+          aria-label={`Preview ${media.fileName}`}
+          className="block h-full w-full text-left"
+        >
           {isImage ? (
             <img
               src={media.url}
               alt={media.fileName}
               loading="lazy"
-              className={[
-                "h-full w-full object-cover",
-                "transition-[transform]",
-                "duration-[var(--motion-slow)]",
-                "ease-[var(--ease-standard)]",
-                "group-hover:scale-[1.02]",
-              ].join(" ")}
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3">
-              <div
-                className={[
-                  "flex h-12 w-12 items-center justify-center",
-                  "rounded-[var(--radius-sm)]",
-                  "bg-[var(--color-surface)]",
-                  "text-[var(--color-primary)]",
-                  "shadow-[var(--shadow-xs)]",
-                ].join(" ")}
-              >
+              <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-surface)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]">
                 <Icon name="file-text" size={22} strokeWidth={1.7} />
               </div>
-
-              <span className="font-body text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-on-surface-variant)]">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-on-surface-variant)]">
                 {getFileExtension(media.fileName)}
               </span>
             </div>
           )}
+        </button>
 
-          <span
-            className={[
-              "absolute right-3 top-3",
-              "rounded-full",
-              "border border-white/20",
-              "bg-black/55",
-              "px-2 py-1",
-              "font-body text-[10px] font-semibold uppercase tracking-[0.06em]",
-              "text-white",
-              "backdrop-blur-sm",
-            ].join(" ")}
+        <span className="pointer-events-none absolute left-3 top-3 max-w-[calc(100%-6rem)] truncate rounded-full border border-white/20 bg-black/55 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur-sm">
+          {isImage ? "Image" : getFileExtension(media.fileName)}
+        </span>
+
+        {/* Quick-Action Bar (visible on touch, hover-reveal on desktop) */}
+        <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5 opacity-100 transition-opacity duration-[var(--motion-fast)] lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
+          <button
+            type="button"
+            onClick={(e) => void handleCopyUrl(e)}
+            aria-label="Copy asset URL"
+            title="Copy URL"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-[var(--color-primary)] sm:h-8 sm:w-8"
           >
-            {isImage ? "Image" : getFileExtension(media.fileName)}
-          </span>
+            <Icon name={copied ? "check" : "copy"} size={13} />
+          </button>
+          <button
+            type="button"
+            onClick={() => onPreview?.(media)}
+            aria-label={`Inspect ${media.fileName}`}
+            title="Inspect"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-[var(--color-primary)] sm:h-8 sm:w-8"
+          >
+            <Icon name="eye" size={13} />
+          </button>
         </div>
-      </button>
+      </div>
 
-      <div className="space-y-4 p-4">
+      <div className="space-y-3 p-4">
         <div className="min-w-0">
           <h3
-            className={[
-              "truncate",
-              "font-body text-[13px] font-semibold",
-              "text-[var(--color-on-surface)]",
-            ].join(" ")}
+            className="truncate font-body text-[13px] font-semibold text-[var(--color-on-surface)]"
             title={media.fileName}
           >
             {media.fileName}
           </h3>
 
-          <div className="mt-2 flex items-center gap-2 font-body text-[11px] text-[var(--color-on-surface-variant)]">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-[var(--color-on-surface-variant)]">
             <span>{formatFileSize(media.size)}</span>
-
-            <span
-              className="h-1 w-1 rounded-full bg-[var(--color-outline)]"
-              aria-hidden="true"
-            />
-
+            <span aria-hidden="true">·</span>
             <span>{formatDate(media.createdAt)}</span>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-[var(--color-outline-variant)] pt-3">
-          <span className="font-body text-[11px] text-[var(--color-on-surface-variant)]">
+          <span className="min-w-0 truncate font-mono text-[10px] text-[var(--color-on-surface-variant)]">
             {media.usageCount === 0
               ? "Unused"
               : `${media.usageCount} ${media.usageCount === 1 ? "use" : "uses"}`}
@@ -157,23 +109,9 @@ export function MediaCard({ media, onPreview }: MediaCardProps) {
           <button
             type="button"
             onClick={() => onPreview?.(media)}
-            className={[
-              "inline-flex items-center gap-1.5",
-              "rounded-[var(--radius-sm)]",
-              "px-2.5 py-1.5",
-              "font-body text-[11px] font-semibold",
-              "text-[var(--color-primary)]",
-              "transition-[background-color,color]",
-              "duration-[var(--motion-fast)]",
-              "hover:bg-[var(--color-surface-container-low)]",
-              "hover:text-[var(--color-primary-container)]",
-              "focus-visible:outline-2",
-              "focus-visible:outline-[var(--color-primary)]",
-              "focus-visible:outline-offset-1",
-            ].join(" ")}
+            className="shrink-0 font-body text-[11px] font-semibold text-[var(--color-primary)] hover:underline"
           >
-            <Icon name="eye" size={14} strokeWidth={1.8} />
-            <span>Preview</span>
+            Inspect →
           </button>
         </div>
       </div>

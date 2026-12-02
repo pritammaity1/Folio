@@ -1,108 +1,86 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { signOut } from "firebase/auth";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
+import { auth } from "../../../services/firebase/auth";
 import { Icon } from "../../ui/Icon/Icon";
+import ThemeToggle from "../../ui/ThemeToggle";
+import Button from "../../ui/Button";
+import { cn } from "../../../lib/cn";
+import { getDisplayName, getInitials } from "../../../utils/format";
 
 const navigationItems = [
   { label: "Home", path: "/" },
-  { label: "Blog", path: "/blog" },
+  { label: "Journal", path: "/blog" },
 ];
 
-function PublicHeader() {
+interface PublicHeaderProps {
+  onOpenCommand?: () => void;
+}
+
+export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   const isHome = location.pathname === "/";
-
-  const userName =
-    user?.displayName?.trim() || user?.email?.split("@")[0] || "Profile";
-
-  const userInitial = userName.charAt(0).toUpperCase();
+  const userName = getDisplayName(user?.displayName, user?.email, "Author");
+  const userInitial = getInitials(userName, "A");
 
   useEffect(() => {
     if (!isHome) {
-      setScrolled(false);
       return;
     }
 
     const handleScroll = () => {
-      setScrolled(window.scrollY > 12);
+      setScrolled(window.scrollY > 16);
     };
 
     handleScroll();
-
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, [isHome]);
 
-  useEffect(() => {
-    setSearchOpen(false);
-    setProfileOpen(false);
-    setMobileOpen(false);
-  }, [location.pathname]);
-
   function handleNavigate(path: string) {
-    navigate(path);
     setMobileOpen(false);
-    setProfileOpen(false);
-    setSearchOpen(false);
+    navigate(path);
   }
 
-  const headerSurfaceClasses = isHome
-    ? scrolled
-      ? [
-          "bg-[color-mix(in_srgb,var(--color-background)_92%,transparent)]",
-          "backdrop-blur-[14px]",
-          "shadow-[var(--shadow-xs)]",
-        ]
-      : [
-          "bg-[color-mix(in_srgb,var(--color-background)_72%,transparent)]",
-          "backdrop-blur-[12px]",
-        ]
-    : ["bg-[var(--color-background)]", "backdrop-blur-[10px]"];
+  async function handleSignOut() {
+    try {
+      await signOut(auth);
+      navigate("/", { replace: true });
+    } catch (error) {
+      console.error("Failed to sign out.", error);
+    }
+  }
+
+  const isTransparentTop = isHome && !scrolled;
 
   return (
     <header
-      className={[
-        "z-[var(--z-header)] w-full",
-        isHome ? "absolute left-0 top-0" : "sticky top-0",
-        "border-b border-[var(--color-outline-variant)]",
-        "transition-[background-color,backdrop-filter,box-shadow]",
-        "duration-[var(--motion-normal)]",
-        ...headerSurfaceClasses,
-      ].join(" ")}
+      className={cn(
+        "z-[var(--z-header)] w-full border-b transition-[background-color,backdrop-filter,box-shadow,border-color] duration-[var(--motion-normal)]",
+        isHome ? "fixed left-0 top-0" : "sticky top-0",
+        isTransparentTop
+          ? "border-[color-mix(in_srgb,var(--color-outline-variant)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-background)_62%,transparent)] backdrop-blur-md"
+          : "border-[var(--color-outline-variant)] bg-[color-mix(in_srgb,var(--color-background)_92%,transparent)] backdrop-blur-md shadow-[var(--shadow-xs)]",
+      )}
     >
-      <div className="mx-auto max-w-[var(--canvas-width)] px-5 sm:px-8 lg:px-10">
-        <div className="relative flex h-[74px] items-center justify-between">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12">
+        <div className="relative flex h-[70px] items-center justify-between gap-2 sm:gap-4">
           <button
             type="button"
             aria-label="Go to Folio home"
             onClick={() => handleNavigate("/")}
             className="group flex shrink-0 items-center gap-2.5"
           >
-            <span
-              className={[
-                "flex h-9 w-9 items-center justify-center",
-                "rounded-[5px]",
-                "!bg-[var(--color-primary)]",
-                "!text-[var(--color-on-primary)]",
-                "shadow-[var(--shadow-xs)]",
-                "transition-transform duration-[var(--motion-fast)]",
-                "group-hover:-translate-y-0.5",
-              ].join(" ")}
-            >
-              <span className="font-display text-[18px] font-semibold leading-none">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-xs)] transition-transform duration-[var(--motion-fast)] group-hover:-translate-y-0.5">
+              <span className="font-display text-[17px] font-semibold leading-none">
                 F
               </span>
             </span>
@@ -114,31 +92,30 @@ function PublicHeader() {
 
           <nav
             aria-label="Primary navigation"
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center lg:flex"
+            className="hidden items-center gap-1 lg:flex"
           >
             {navigationItems.map((item) => {
-              const isActive = location.pathname === item.path;
+              const isActive =
+                item.path === "/"
+                  ? location.pathname === "/"
+                  : location.pathname.startsWith(item.path);
 
               return (
                 <button
                   key={item.path}
                   type="button"
                   onClick={() => handleNavigate(item.path)}
-                  className={[
-                    "relative px-4 py-2",
-                    "font-body text-[13px] font-medium",
-                    "transition-colors duration-[var(--motion-fast)]",
+                  className={cn(
+                    "relative px-4 py-2 font-body text-[13px] font-medium transition-colors duration-[var(--motion-fast)]",
                     isActive
-                      ? "text-[var(--color-on-surface)]"
-                      : "text-[var(--color-on-surface-variant)]",
-                    "hover:text-[var(--color-on-surface)]",
-                  ].join(" ")}
+                      ? "text-[var(--color-on-surface)] font-semibold"
+                      : "text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)]",
+                  )}
                 >
                   {item.label}
-
                   {isActive && (
                     <span
-                      className="absolute bottom-0 left-1/2 h-px w-5 -translate-x-1/2 bg-[var(--color-primary)]"
+                      className="absolute bottom-0.5 left-1/2 h-[1.5px] w-5 -translate-x-1/2 rounded-full bg-[var(--color-primary)]"
                       aria-hidden="true"
                     />
                   )}
@@ -147,301 +124,183 @@ function PublicHeader() {
             })}
           </nav>
 
-          <div className="hidden items-center lg:flex">
-            {isHome ? (
-              searchOpen ? (
-                <div className="flex h-9 w-[210px] items-center rounded-[5px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 shadow-[var(--shadow-xs)]">
-                  <Icon
-                    name="search"
-                    size={16}
-                    className="shrink-0 text-[var(--color-on-surface-variant)]"
-                  />
-
-                  <input
-                    autoFocus
-                    type="search"
-                    aria-label="Search stories"
-                    placeholder="Search stories..."
-                    className="ml-2 min-w-0 flex-1 border-0 bg-transparent font-body text-[12px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)]"
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        setSearchOpen(false);
-                      }
-                    }}
-                  />
-
-                  <button
-                    type="button"
-                    aria-label="Close search"
-                    title="Close search"
-                    onClick={() => setSearchOpen(false)}
-                    className="ml-2 flex items-center justify-center text-[var(--color-on-surface-variant)] transition-colors duration-[var(--motion-fast)] hover:text-[var(--color-on-surface)]"
-                  >
-                    <Icon name="x" size={15} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  aria-label="Open story search"
-                  title="Search stories"
-                  onClick={() => {
-                    setSearchOpen(true);
-                    setProfileOpen(false);
-                  }}
-                  className={[
-                    "group flex h-9 w-[180px] items-center",
-                    "rounded-[5px]",
-                    "border border-[var(--color-outline-variant)]",
-                    "bg-[color-mix(in_srgb,var(--color-surface)_48%,transparent)]",
-                    "px-3",
-                    "backdrop-blur-[4px]",
-                    "transition-[background-color,border-color]",
-                    "duration-[var(--motion-fast)]",
-                    "hover:bg-[var(--color-surface)]",
-                    "hover:border-[var(--color-outline)]",
-                  ].join(" ")}
-                >
-                  <Icon
-                    name="search"
-                    size={17}
-                    className="shrink-0 text-[var(--color-on-surface-variant)] transition-colors duration-[var(--motion-fast)] group-hover:text-[var(--color-on-surface)]"
-                  />
-
-                  <span className="ml-2.5 font-body text-[11px] text-[var(--color-on-surface-variant)]">
-                    Search stories...
-                  </span>
-                </button>
-              )
-            ) : searchOpen ? (
-              <div className="flex h-9 items-center rounded-[5px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 shadow-[var(--shadow-xs)]">
-                <Icon
-                  name="search"
-                  size={16}
-                  className="shrink-0 text-[var(--color-on-surface-variant)]"
-                />
-
-                <input
-                  autoFocus
-                  type="search"
-                  aria-label="Search stories"
-                  placeholder="Search stories..."
-                  className="ml-2 w-32 border-0 bg-transparent font-body text-[12px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)]"
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      setSearchOpen(false);
-                    }
-                  }}
-                />
-
-                <button
-                  type="button"
-                  aria-label="Close search"
-                  title="Close search"
-                  onClick={() => setSearchOpen(false)}
-                  className="ml-2 flex items-center justify-center text-[var(--color-on-surface-variant)] transition-colors duration-[var(--motion-fast)] hover:text-[var(--color-on-surface)]"
-                >
-                  <Icon name="x" size={15} />
-                </button>
-              </div>
-            ) : (
+          <div className="hidden items-center gap-3 lg:flex">
+            {onOpenCommand && (
               <button
                 type="button"
-                aria-label="Search stories"
-                title="Search stories"
-                onClick={() => {
-                  setSearchOpen(true);
-                  setProfileOpen(false);
-                }}
-                className={[
-                  "flex h-9 w-9 items-center justify-center",
-                  "rounded-[5px]",
-                  "text-[var(--color-on-surface-variant)]",
-                  "transition-[background-color,color]",
-                  "duration-[var(--motion-fast)]",
-                  "hover:bg-[var(--color-surface-container-low)]",
-                  "hover:text-[var(--color-on-surface)]",
-                ].join(" ")}
+                onClick={onOpenCommand}
+                aria-label="Open quick jump menu"
+                title="Quick jump (⌘K)"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3.5 font-mono text-[11px] font-medium text-[var(--color-on-surface-variant)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--color-outline)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)]"
               >
-                <Icon name="search" size={18} />
+                <span className="text-[13px] leading-none" aria-hidden="true">
+                  ⌘
+                </span>
+                <span className="leading-none">K</span>
               </button>
             )}
 
+            <ThemeToggle variant="compact" />
+
             <span
-              className="mx-3 h-5 w-px bg-[var(--color-outline-variant)]"
+              className="mx-1 h-5 w-px bg-[var(--color-outline-variant)]"
               aria-hidden="true"
             />
 
             {user ? (
-              <div className="relative flex items-center gap-1">
-                <button
-                  type="button"
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
                   onClick={() => handleNavigate("/dashboard")}
-                  className="px-3 py-2 font-body text-[12px] font-semibold text-[var(--color-on-surface)] transition-colors duration-[var(--motion-fast)] hover:text-[var(--color-primary)]"
+                  className="h-9 px-4 text-[12px]"
                 >
-                  Dashboard
-                </button>
+                  Studio
+                </Button>
 
-                <button
-                  type="button"
-                  aria-label="Open profile menu"
-                  aria-expanded={profileOpen}
-                  title={userName}
-                  onClick={() => {
-                    setProfileOpen((value) => !value);
-                    setSearchOpen(false);
-                  }}
-                  className="flex items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface)] py-1 pl-1 pr-2.5 shadow-[var(--shadow-xs)] transition-[background-color,border-color] duration-[var(--motion-fast)] hover:border-[var(--color-outline)] hover:bg-[var(--color-surface-container-low)]"
-                >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full !bg-[var(--color-primary)] !text-[var(--color-on-primary)] font-body text-[10px] font-bold">
-                    {userInitial}
-                  </span>
-
-                  <span className="max-w-20 truncate font-body text-[12px] font-medium text-[var(--color-on-surface)]">
-                    {userName}
-                  </span>
-
-                  <Icon
-                    name="chevron-down"
-                    size={14}
-                    className={[
-                      "text-[var(--color-on-surface-variant)]",
-                      "transition-transform duration-[var(--motion-fast)]",
-                      profileOpen ? "rotate-180" : "",
-                    ].join(" ")}
-                  />
-                </button>
-
-                {profileOpen && (
-                  <div className="absolute right-0 top-[calc(100%+10px)] w-48 overflow-hidden rounded-[7px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-md)]">
-                    <div className="border-b border-[var(--color-outline-variant)] px-3 py-2.5">
-                      <p className="truncate font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Open profile menu"
+                      className="flex h-9 items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface)] py-1 pl-1 pr-2.5 shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--color-outline)]"
+                    >
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-primary)] font-body text-[10px] font-bold text-[var(--color-on-primary)]">
+                        {userInitial}
+                      </span>
+                      <span className="max-w-24 truncate font-body text-[12px] font-medium text-[var(--color-on-surface)]">
                         {userName}
-                      </p>
-
-                      <p className="mt-0.5 truncate font-body text-[10px] text-[var(--color-on-surface-variant)]">
-                        {user?.email ?? ""}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate("/profile")}
-                      className="mt-1 flex w-full rounded-[5px] px-3 py-2.5 text-left font-body text-[12px] font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface-container-low)]"
-                    >
-                      Profile
+                      </span>
+                      <Icon
+                        name="chevron-down"
+                        size={13}
+                        className="text-[var(--color-on-surface-variant)]"
+                      />
                     </button>
+                  </DropdownMenu.Trigger>
 
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate("/dashboard")}
-                      className="flex w-full rounded-[5px] px-3 py-2.5 text-left font-body text-[12px] font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface-container-low)]"
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content
+                      align="end"
+                      sideOffset={8}
+                      className="z-[var(--z-dropdown)] w-48 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)] animate-[fadeIn_140ms_ease-out]"
                     >
-                      Dashboard
-                    </button>
+                      <div className="border-b border-[var(--color-outline-variant)] px-3 py-2">
+                        <p className="truncate font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
+                          {userName}
+                        </p>
+                        <p className="mt-0.5 truncate font-body text-[10px] text-[var(--color-on-surface-variant)]">
+                          {user.email ?? ""}
+                        </p>
+                      </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate("/settings")}
-                      className="flex w-full rounded-[5px] px-3 py-2.5 text-left font-body text-[12px] font-medium text-[var(--color-on-surface)] transition-colors hover:bg-[var(--color-surface-container-low)]"
-                    >
-                      Settings
-                    </button>
-                  </div>
-                )}
+                      <DropdownMenu.Item
+                        onSelect={() => handleNavigate("/dashboard")}
+                        className="mt-1 flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+                      >
+                        <Icon name="dashboard" size={14} />
+                        <span>Dashboard</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item
+                        onSelect={() => handleNavigate("/posts/new")}
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+                      >
+                        <Icon name="pencil" size={14} />
+                        <span>Write Story</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item
+                        onSelect={() => handleNavigate("/settings")}
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+                      >
+                        <Icon name="settings" size={14} />
+                        <span>Settings</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Separator className="my-1 h-px bg-[var(--color-outline-variant)]" />
+
+                      <DropdownMenu.Item
+                        onSelect={() => void handleSignOut()}
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-error)] outline-none hover:bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)]"
+                      >
+                        <Icon name="logout" size={14} />
+                        <span>Log out</span>
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
               </div>
             ) : (
-              <>
-                <button
-                  type="button"
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
                   onClick={() => handleNavigate("/login")}
-                  className="px-3 py-2 font-body text-[13px] font-medium text-[var(--color-on-surface)] transition-colors duration-[var(--motion-fast)] hover:text-[var(--color-primary)]"
+                  className="h-9 px-4 text-[12px]"
                 >
                   Login
-                </button>
-
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="primary"
                   onClick={() => handleNavigate("/signup")}
-                  className="h-9 rounded-[5px] !bg-[var(--color-primary)] px-4 font-body text-[12px] font-semibold !text-[var(--color-on-primary)] shadow-[var(--shadow-xs)] transition-[background-color,transform] duration-[var(--motion-fast)] hover:!bg-[var(--color-primary-container)] active:translate-y-px"
+                  className="h-9 px-4 text-[12px]"
                 >
-                  Sign Up
-                </button>
-              </>
+                  Start Writing
+                </Button>
+              </div>
             )}
           </div>
 
-          <button
-            type="button"
-            aria-label={
-              mobileOpen ? "Close navigation menu" : "Open navigation menu"
-            }
-            aria-expanded={mobileOpen}
-            title={
-              mobileOpen ? "Close navigation menu" : "Open navigation menu"
-            }
-            onClick={() => {
-              setMobileOpen((value) => !value);
-              setProfileOpen(false);
-              setSearchOpen(false);
-            }}
-            className="flex h-9 w-9 items-center justify-center rounded-[5px] text-[var(--color-on-surface-variant)] transition-[background-color,color] duration-[var(--motion-fast)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)] lg:hidden"
-          >
-            <Icon name={mobileOpen ? "x" : "menu"} size={19} />
-          </button>
+          <div className="flex items-center gap-2 sm:gap-3 lg:hidden">
+            {onOpenCommand && (
+              <button
+                type="button"
+                onClick={onOpenCommand}
+                aria-label="Open quick jump menu"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 font-mono text-[11px] font-medium text-[var(--color-on-surface-variant)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--color-outline)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)] sm:h-9 sm:px-3.5"
+              >
+                <span className="text-[13px] leading-none" aria-hidden="true">
+                  ⌘
+                </span>
+                <span className="leading-none">K</span>
+              </button>
+            )}
+            <ThemeToggle variant="compact" />
+            <button
+              type="button"
+              aria-label={
+                mobileOpen ? "Close navigation menu" : "Open navigation menu"
+              }
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((value) => !value)}
+              className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] sm:h-9 sm:w-9"
+            >
+              <Icon name={mobileOpen ? "x" : "menu"} size={18} />
+            </button>
+          </div>
         </div>
 
-        <div
-          className={[
-            "overflow-hidden lg:hidden",
-            "transition-[max-height,opacity]",
-            "duration-[var(--motion-normal)]",
-            mobileOpen ? "max-h-[560px] pb-5 opacity-100" : "max-h-0 opacity-0",
-          ].join(" ")}
-        >
-          <div className="border-t border-[var(--color-outline-variant)] pt-4">
-            {isHome && (
-              <div className="mb-3">
-                <div className="flex h-10 items-center rounded-[5px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3">
-                  <Icon
-                    name="search"
-                    size={16}
-                    className="text-[var(--color-on-surface-variant)]"
-                  />
-
-                  <input
-                    type="search"
-                    aria-label="Search stories"
-                    placeholder="Search stories..."
-                    className="ml-2 min-w-0 flex-1 border-0 bg-transparent font-body text-[12px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)]"
-                  />
-                </div>
-              </div>
-            )}
-
+        {mobileOpen && (
+          <div className="max-h-[calc(100dvh-71px)] overflow-y-auto border-t border-[var(--color-outline-variant)] py-4 lg:hidden">
             <nav aria-label="Mobile navigation" className="space-y-1">
               {navigationItems.map((item) => {
-                const isActive = location.pathname === item.path;
+                const isActive =
+                  item.path === "/"
+                    ? location.pathname === "/"
+                    : location.pathname.startsWith(item.path);
 
                 return (
                   <button
                     key={item.path}
                     type="button"
                     onClick={() => handleNavigate(item.path)}
-                    className={[
-                      "flex w-full items-center justify-between rounded-[5px]",
-                      "px-3 py-2.5 text-left",
-                      "font-body text-[13px] font-medium",
+                    className={cn(
+                      "flex min-h-[44px] w-full items-center justify-between rounded-[var(--radius-sm)] px-3 py-2.5 text-left font-body text-[13px] font-medium",
                       isActive
-                        ? "bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)]"
-                        : "text-[var(--color-on-surface-variant)]",
-                      "transition-colors duration-[var(--motion-fast)]",
-                      "hover:bg-[var(--color-surface-container-low)]",
-                      "hover:text-[var(--color-on-surface)]",
-                    ].join(" ")}
+                        ? "bg-[var(--color-surface-container-low)] text-[var(--color-primary)] font-semibold"
+                        : "text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-container-low)]",
+                    )}
                   >
-                    {item.label}
-
+                    <span>{item.label}</span>
                     {isActive && (
                       <span
                         className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]"
@@ -453,47 +312,41 @@ function PublicHeader() {
               })}
             </nav>
 
-            <div className="mt-3 border-t border-[var(--color-outline-variant)] pt-3">
+            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[var(--color-outline-variant)] pt-3 min-[360px]:grid-cols-2">
               {user ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
+                <>
+                  <Button
+                    variant="outline"
                     onClick={() => handleNavigate("/dashboard")}
-                    className="h-10 rounded-[5px] border border-[var(--color-outline-variant)] font-body text-[12px] font-semibold text-[var(--color-on-surface)]"
                   >
                     Dashboard
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate("/profile")}
-                    className="h-10 rounded-[5px] !bg-[var(--color-primary)] font-body text-[12px] font-semibold !text-[var(--color-on-primary)]"
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={() => handleNavigate("/settings")}
                   >
-                    Profile
-                  </button>
-                </div>
+                    Settings
+                  </Button>
+                </>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
+                <>
+                  <Button
+                    variant="outline"
                     onClick={() => handleNavigate("/login")}
-                    className="h-10 rounded-[5px] border border-[var(--color-outline-variant)] font-body text-[12px] font-semibold text-[var(--color-on-surface)]"
                   >
                     Login
-                  </button>
-
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="primary"
                     onClick={() => handleNavigate("/signup")}
-                    className="h-10 rounded-[5px] !bg-[var(--color-primary)] font-body text-[12px] font-semibold !text-[var(--color-on-primary)]"
                   >
-                    Sign Up
-                  </button>
-                </div>
+                    Start Writing
+                  </Button>
+                </>
               )}
             </div>
           </div>
-        </div>
+        )}
       </div>
     </header>
   );

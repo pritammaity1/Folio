@@ -2,10 +2,12 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useRoutes } from "react-router-dom";
 
+import { useTheme } from "../hooks/useTheme";
 import { routes } from "./routes";
 
 function App() {
   const router = useRoutes(routes);
+  const { resolvedTheme } = useTheme();
 
   return (
     <>
@@ -18,7 +20,7 @@ function App() {
         closeOnClick
         pauseOnHover
         draggable
-        theme="light"
+        theme={resolvedTheme}
       />
     </>
   );

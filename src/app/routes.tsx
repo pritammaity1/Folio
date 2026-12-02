@@ -1,67 +1,78 @@
-import type { RouteObject } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
 
 import ProtectedRoute from "../components/routing/ProtectedRoute";
 import GuestRoute from "../components/routing/GuestRoute";
 import AppShell from "../components/layout/AppShell/AppShell";
-
-import Home from "../pages/public/Home/Home";
-import SignUp from "../pages/auth/Signup/SignUp";
-import Login from "../pages/auth/Login/Login";
-
-import Dashboard from "../pages/dashboard/Dashboard/Dashboard";
-import Posts from "../pages/posts/Posts/Posts";
-import NewPost from "../pages/posts/NewPost/NewPost";
-import MediaLibrary from "../pages/media/MediaLibrary/MediaLibrary";
-import Blog from "../pages/blog/Blog/Blog";
-
-import PostPreview from "../pages/posts/PostPreview/PostPreview";
-import EditPost from "../pages/posts/EditPost/EditPost";
-import Settings from "../pages/settings/Settings/Settings";
-interface ComingSoonProps {
-  title: string;
-}
-
-function ComingSoon({ title }: ComingSoonProps) {
-  return (
-    <section className="p-12">
-      <h1 className="font-display text-[32px] font-semibold text-[var(--color-on-surface)]">
-        {title}
-      </h1>
-      <p className="mt-2 font-body text-[15px] text-[var(--color-on-surface-varient)]">
-        This section is part of the Folio architecture and will be implemented
-        in its feature phase.
-      </p>
-    </section>
-  );
-}
-
-function Unauthorized() {
-  return <ComingSoon title="Unauthorized" />;
-}
-
-function NotFound() {
-  return <ComingSoon title="Page not found" />;
-}
+import PublicLayout from "../components/layout/PublicLayout/PublicLayout";
+import AuthSkeleton from "../features/auth/components/AuthSkeleton";
+import {
+  Blog,
+  Dashboard,
+  EditPost,
+  Home,
+  LazyPage,
+  Login,
+  MediaLibrary,
+  NewPost,
+  NotFound,
+  PostPreview,
+  Posts,
+  Settings,
+  SignUp,
+  Unauthorized,
+} from "./lazyPages";
 
 export const routes: RouteObject[] = [
   {
     path: "/",
-    element: <Home />,
+    element: (
+      <LazyPage>
+        <Home />
+      </LazyPage>
+    ),
+  },
+  {
+    element: <PublicLayout />,
+    children: [
+      {
+        path: "/blog",
+        element: (
+          <LazyPage>
+            <Blog />
+          </LazyPage>
+        ),
+      },
+      {
+        path: "/stories/:id",
+        element: (
+          <LazyPage>
+            <PostPreview publicReader />
+          </LazyPage>
+        ),
+      },
+    ],
   },
   {
     element: <GuestRoute />,
     children: [
       {
         path: "/login",
-        element: <Login />,
+        element: (
+          <LazyPage fallback={<AuthSkeleton variant="login" />}>
+            <Login />
+          </LazyPage>
+        ),
       },
       {
         path: "/signup",
-        element: <SignUp />,
+        element: (
+          <LazyPage fallback={<AuthSkeleton variant="signup" />}>
+            <SignUp />
+          </LazyPage>
+        ),
       },
     ],
   },
-
   {
     element: <ProtectedRoute />,
     children: [
@@ -70,72 +81,98 @@ export const routes: RouteObject[] = [
         children: [
           {
             path: "/dashboard",
-            element: <Dashboard />,
-          },
-          {
-            path: "/blog",
-            element: <Blog />,
+            element: (
+              <LazyPage>
+                <Dashboard />
+              </LazyPage>
+            ),
           },
           {
             path: "/posts",
-            element: <Posts />,
+            element: (
+              <LazyPage>
+                <Posts />
+              </LazyPage>
+            ),
           },
           {
             path: "/posts/new",
-            element: <NewPost />,
+            element: (
+              <LazyPage>
+                <NewPost />
+              </LazyPage>
+            ),
           },
           {
             path: "/posts/:id",
-            element: <PostPreview />,
+            element: (
+              <LazyPage>
+                <PostPreview />
+              </LazyPage>
+            ),
           },
           {
             path: "/posts/:id/edit",
-            element: <EditPost />,
+            element: (
+              <LazyPage>
+                <EditPost />
+              </LazyPage>
+            ),
           },
           {
             path: "/media",
-            element: <MediaLibrary />,
+            element: (
+              <LazyPage>
+                <MediaLibrary />
+              </LazyPage>
+            ),
           },
-
           {
             path: "/settings",
-            element: <Settings />,
+            element: (
+              <LazyPage>
+                <Settings />
+              </LazyPage>
+            ),
           },
           {
             path: "/settings/profile",
-            element: <ComingSoon title="Profile Settings" />,
+            element: <Navigate to="/settings?tab=profile" replace />,
           },
           {
             path: "/settings/security",
-            element: <ComingSoon title="Security Settings" />,
-          },
-          {
-            path: "/settings/notifications",
-            element: <ComingSoon title="Notification Settings" />,
+            element: <Navigate to="/settings?tab=security" replace />,
           },
           {
             path: "/settings/appearance",
-            element: <ComingSoon title="Appearance Settings" />,
-          },
-          {
-            path: "/settings/roles",
-            element: <ComingSoon title="Role Settings" />,
+            element: <Navigate to="/settings?tab=appearance" replace />,
           },
         ],
       },
     ],
   },
-
   {
-    path: "unauthorized",
-    element: <Unauthorized />,
+    path: "/unauthorized",
+    element: (
+      <LazyPage>
+        <Unauthorized />
+      </LazyPage>
+    ),
   },
   {
     path: "/404",
-    element: <NotFound />,
+    element: (
+      <LazyPage>
+        <NotFound />
+      </LazyPage>
+    ),
   },
   {
     path: "*",
-    element: <NotFound />,
+    element: (
+      <LazyPage>
+        <NotFound />
+      </LazyPage>
+    ),
   },
 ];

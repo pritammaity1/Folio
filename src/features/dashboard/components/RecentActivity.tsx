@@ -1,94 +1,101 @@
 import { Link } from "react-router-dom";
-import Icon from "../../../components/ui/Icon/Icon";
+import Card, { CardHeader } from "../../../components/ui/Card";
+import EmptyState from "../../../components/ui/EmptyState";
+import { Icon } from "../../../components/ui/Icon/Icon";
+import { formatDate, getTimestampMillis } from "../../../utils/format";
+import type { Post, PostStatus } from "../../../types/post";
 
-export function RecentActivity() {
+interface RecentActivityProps {
+  posts: Post[];
+}
+
+function getActionLabel(status: PostStatus) {
+  switch (status) {
+    case "published":
+      return "Published issue";
+    case "review":
+      return "Submitted for review";
+    case "scheduled":
+      return "Scheduled release";
+    case "archived":
+      return "Archived story";
+    default:
+      return "Saved draft";
+  }
+}
+
+export function RecentActivity({ posts }: RecentActivityProps) {
+  const timeline = [...posts]
+    .sort(
+      (a, b) =>
+        getTimestampMillis(b.updatedAt ?? b.createdAt) -
+        getTimestampMillis(a.updatedAt ?? a.createdAt),
+    )
+    .slice(0, 5);
+
   return (
-    <article
-      className={[
-        "overflow-hidden rounded-[var(--radius-md)]",
-        "border border-[var(--color-outline-variant)]",
-        "bg-[var(--color-surface)]",
-        "shadow-[var(--shadow-xs)]",
-        "transition-[transform,box-shadow,border-color]",
-        "duration-[var(--motion-normal)]",
-        "ease-[var(--ease-standard)]",
-        "animate-[card-enter_500ms_var(--ease-standard)_both]",
-        "delay-100",
-        "hover:-translate-y-0.5",
-        "hover:shadow-[var(--shadow-md)]",
-        "hover:border-[var(--color-outline)]",
-        "active:translate-y-0",
-      ].join(" ")}
-    >
-      <div className="flex items-center justify-between border-b border-[var(--color-outline-variant)] px-5 py-5 sm:px-6">
-        <div>
-          <p className="font-body text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-on-surface-variant)]">
-            RECENT ACTIVITY
+    <Card className="flex h-full flex-col">
+      <CardHeader className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
+            Activity Log
           </p>
-          <h2 className="mt-1 font-display text-[25px] leading-tight tracking-[-0.02em] text-[var(--color-on-surface)]">
-            Latest workspace updates
+          <h2 className="mt-1 font-display text-[23px] leading-tight tracking-[-0.02em] text-[var(--color-on-surface)]">
+            Latest studio updates
           </h2>
         </div>
+
         <Link
-          to="/analytics"
-          aria-label="View analytics"
-          className={[
-            "flex h-9 w-9 items-center justify-center rounded-full",
-            "text-[var(--color-primary)]",
-            "transition-[background-color,color,transform]",
-            "duration-[var(--motion-fast)]",
-            "ease-[var(--ease-standard)]",
-            "hover:bg-[var(--color-surface-container-low)]",
-            "hover:text-[var(--color-primary-container)]",
-            "active:translate-x-px",
-            "focus-visible:outline-2",
-            "focus-visible:outline-[var(--color-primary)]",
-            "focus-visible:outline-offset-2",
-          ].join(" ")}
+          to="/posts"
+          aria-label="All stories"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-outline-variant)] text-[var(--color-on-surface-variant)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] sm:h-8 sm:w-8"
         >
-          <Icon name="chevron-right" size={19} strokeWidth={1.9} />
+          <Icon name="chevron-right" size={15} />
         </Link>
-      </div>
-      <div className="flex min-h-[270px] flex-col items-center justify-center px-6 py-10 text-center">
-        <div
-          className={[
-            "flex h-12 w-12 items-center justify-center",
-            "rounded-full",
-            "bg-[var(--color-surface-container-low)]",
-            "text-[var(--color-on-surface-variant)]",
-          ].join(" ")}
-        >
-          <Icon name="activity" size={22} strokeWidth={1.7} />
+      </CardHeader>
+
+      {timeline.length === 0 ? (
+        <div className="flex flex-1 items-center p-4 sm:p-5">
+          <EmptyState
+            className="w-full py-10"
+            icon="activity"
+            title="No recent activity"
+            description="Edits, drafts, and publications will appear in your timeline."
+          />
         </div>
+      ) : (
+        <div className="p-4 sm:p-6">
+          <ol className="relative space-y-5 border-l border-[var(--color-outline-variant)] pl-4 sm:pl-5">
+            {timeline.map((post) => (
+              <li key={post.id} className="relative">
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-primary)] sm:-left-[25px]"
+                />
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-on-surface-variant)]">
+                      {getActionLabel(post.status)}
+                    </p>
+                    <Link
+                      to={`/posts/${post.id}`}
+                      className="mt-0.5 block truncate font-body text-[13px] font-semibold text-[var(--color-on-surface)] transition-colors hover:text-[var(--color-primary)]"
+                    >
+                      {post.title || "Untitled story"}
+                    </Link>
+                  </div>
 
-        <p className="mt-4 font-body text-[14px] text-[var(--color-on-surface-variant)]">
-          Recent workspace activity will appear here.
-        </p>
-
-        <Link
-          to="/analytics"
-          className={[
-            "mt-5 inline-flex items-center gap-2",
-            "rounded-[var(--radius-md)]",
-            "bg-[var(--color-primary)]",
-            "px-4 py-2.5",
-            "font-body text-[13px] font-semibold",
-            "text-[var(--color-on-primary)]",
-            "transition-[background-color,transform,box-shadow]",
-            "duration-[var(--motion-fast)]",
-            "ease-[var(--ease-standard)]",
-            "hover:bg-[var(--color-primary-container)]",
-            "hover:shadow-[var(--shadow-sm)]",
-            "active:translate-y-px",
-            "focus-visible:outline-2",
-            "focus-visible:outline-[var(--color-primary)]",
-            "focus-visible:outline-offset-2",
-          ].join(" ")}
-        >
-          <span>View analytics</span>
-          <Icon name="chevron-right" size={16} strokeWidth={2} />
-        </Link>
-      </div>
-    </article>
+                  <span className="shrink-0 font-mono text-[10px] text-[var(--color-on-surface-variant)]">
+                    {formatDate(post.updatedAt ?? post.createdAt)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </Card>
   );
 }
+
+export default RecentActivity;

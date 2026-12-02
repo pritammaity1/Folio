@@ -1,120 +1,137 @@
 :root {
-  /* 
+  /*
      FOLIO — WARM EDITORIAL CRAFT
-     Global Design Tokens
-      */
+     Warm Archival Paper (Light) & Warm Charcoal Gallery (Dark)
+  */
+  color-scheme: light dark;
 
-  /* 
-      COLOR SYSTEM
-     */
+  /* Raw Theme Palettes */
+  --palette-bg-light: #faf7f2;
+  --palette-bg-dark: #121110;
 
-  /* Surface */
+  --palette-surface-light: #ffffff;
+  --palette-surface-dark: #1a1816;
 
-  --color-background: #f9f9fe;
-  --color-surface: #ffffff;
+  --palette-surface-low-light: #f3efe7;
+  --palette-surface-low-dark: #201d1a;
 
-  --color-surface-container-low: #f3f3f8;
-  --color-surface-container: #eeeef3;
-  --color-surface-container-high: #e8e8ed;
+  --palette-surface-mid-light: #ece6db;
+  --palette-surface-mid-dark: #272320;
 
-  /* Text */
+  --palette-surface-high-light: #e3dcd0;
+  --palette-surface-high-dark: #302b27;
 
-  --color-on-surface: #1a1c20;
-  --color-on-surface-variant: #42474e;
+  --palette-ink-light: #181614;
+  --palette-ink-dark: #efece6;
 
-  /* Brand */
+  --palette-ink-muted-light: #57524b;
+  --palette-ink-muted-dark: #b3aba0;
 
-  --color-primary: #9a4111;
-  --color-primary-container: #ba5828;
-  --color-on-primary: #ffffff;
+  --palette-primary-light: #9a4111;
+  --palette-primary-dark: #e8986b;
 
-  /* Secondary */
+  --palette-primary-hover-light: #7f340c;
+  --palette-primary-hover-dark: #d47f50;
 
-  --color-secondary: #535f6f;
-  --color-secondary-container: #d7e2f4;
+  --palette-on-primary-light: #fffaf5;
+  --palette-on-primary-dark: #241106;
 
-  /* Tertiary */
+  --palette-secondary-light: #525d6b;
+  --palette-secondary-dark: #b7c2d1;
 
-  --color-tertiary: #7c5400;
-  --color-tertiary-container: #ffdda6;
+  --palette-secondary-container-light: #e0e7f1;
+  --palette-secondary-container-dark: #343d4a;
 
-  /* Borders */
+  --palette-tertiary-light: #7c5400;
+  --palette-tertiary-dark: #e8c077;
 
-  --color-outline: #73777f;
-  --color-outline-variant: #c3c6ce;
+  --palette-tertiary-container-light: #ffdda6;
+  --palette-tertiary-container-dark: #5b4100;
 
-  /* Semantic */
+  --palette-outline-light: #8d867c;
+  --palette-outline-dark: #777067;
 
-  --color-success: #356a3a;
-  --color-warning: #7c5400;
-  --color-error: #ba1a1a;
-  --color-info: #415f91;
+  --palette-outline-variant-light: #ddd6ca;
+  --palette-outline-variant-dark: #312d28;
 
-  /* 
-      TYPOGRAPHY
-      */
+  --palette-success-light: #2d6a3e;
+  --palette-success-dark: #86c997;
 
-  /* Font families */
+  --palette-warning-light: #8a5b00;
+  --palette-warning-dark: #e8c077;
 
-  --font-display: "Newsreader", Georgia, serif;
-  --font-body: "Hanken Grotesk", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --palette-error-light: #b92b27;
+  --palette-error-dark: #f28b82;
 
-  /* Display */
+  --palette-info-light: #35588c;
+  --palette-info-dark: #9ec0f7;
+
+  /* Active Semantic Color Tokens (Default Light + Fallback Media Query + light-dark()) */
+  --color-background: var(--palette-bg-light);
+  --color-surface: var(--palette-surface-light);
+  --color-surface-container-low: var(--palette-surface-low-light);
+  --color-surface-container: var(--palette-surface-mid-light);
+  --color-surface-container-high: var(--palette-surface-high-light);
+
+  --color-on-surface: var(--palette-ink-light);
+  --color-on-surface-variant: var(--palette-ink-muted-light);
+
+  --color-primary: var(--palette-primary-light);
+  --color-primary-container: var(--palette-primary-hover-light);
+  --color-on-primary: var(--palette-on-primary-light);
+
+  --color-secondary: var(--palette-secondary-light);
+  --color-secondary-container: var(--palette-secondary-container-light);
+
+  --color-tertiary: var(--palette-tertiary-light);
+  --color-tertiary-container: var(--palette-tertiary-container-light);
+
+  --color-outline: var(--palette-outline-light);
+  --color-outline-variant: var(--palette-outline-variant-light);
+
+  --color-success: var(--palette-success-light);
+  --color-warning: var(--palette-warning-light);
+  --color-error: var(--palette-error-light);
+  --color-info: var(--palette-info-light);
+
+  /* Typography */
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --text-display-lg: 56px;
   --text-display-lg-line: 64px;
-
   --text-display-md: 40px;
   --text-display-md-line: 48px;
 
-  /* Headlines */
-
   --text-headline-lg: 32px;
   --text-headline-lg-line: 40px;
-
   --text-headline-md: 24px;
   --text-headline-md-line: 32px;
-
   --text-headline-sm: 18px;
   --text-headline-sm-line: 26px;
 
-  /* Body */
-
   --text-body-lg: 19px;
   --text-body-lg-line: 30px;
-
   --text-body-md: 15px;
+  --text-body-md-size: 15px;
   --text-body-md-line: 24px;
-
+  --text-body-md-line-height: 24px;
   --text-body-sm: 13px;
   --text-body-sm-line: 20px;
 
-  /* Labels */
-
   --text-label-md: 13px;
   --text-label-md-line: 18px;
-
   --text-label-sm: 11px;
   --text-label-sm-line: 16px;
 
-  /* Code */
-
   --text-code-sm: 12px;
   --text-code-sm-line: 18px;
-
-  /* 
-      FONT WEIGHTS
-      */
 
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-
-  /* 
-      LETTER SPACING
-      */
 
   --tracking-tight: -0.02em;
   --tracking-normal: 0;
@@ -123,13 +140,7 @@
   --tracking-section: 0.12em;
   --tracking-caps: 0.14em;
 
-  /* 
-      SPACING
-     
-     Folio follows an 8pt spacing grid with a 4pt
-     micro-grid for small controls and editorial details.
-      */
-
+  /* Spacing (8pt / 4pt micro-grid) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -144,174 +155,94 @@
   --space-20: 80px;
   --space-24: 96px;
 
-  /* 
-     LAYOUT
-      */
-
-  /* Sidebar */
-
-  --sidebar-width: 17.5rem;
-  --sidebar-collapsed-width: 4rem;
-
-  /* Editor */
-
+  /* Layout */
+  --sidebar-width: 15rem;
+  --sidebar-collapsed-width: 4.5rem;
   --editor-width: 46rem;
-
-  /* Main content */
-
-  --canvas-width: 88rem;
-
-  --content-padding: 2.25rem;
-
-  /* Header */
-
+  --editor-content-width: 46rem;
+  --editor-toolbar-height: 3rem;
+  --canvas-width: 84rem;
+  --content-padding: clamp(1rem, 3vw, 2rem);
+  --content-padding-mobile: 1.25rem;
+  --content-padding-tablet: 1.75rem;
+  --content-padding-desktop: 2.25rem;
   --header-height: 4rem;
-
-  /* Mobile */
-
   --mobile-header-height: 3.75rem;
+  --mobile-navigation-height: 4rem;
 
-  /* 
-      BORDER RADIUS
-      */
-
+  /* Radius */
   --radius-none: 0;
-
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
   --radius-full: 9999px;
 
-  /* 
-    BORDERS
-     */
-
+  /* Borders */
   --border-width-thin: 1px;
-
   --border-color-subtle: var(--color-outline-variant);
   --border-color-default: var(--color-outline);
   --border-color-strong: var(--color-on-surface-variant);
 
-  /* 
-     SHADOWS
-     
-     Folio uses restrained shadows.
-     The interface should feel tactile, not glossy.
-     */
-
+  /* Restrained Editorial Shadows */
   --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgb(24 22 20 / 0.04);
+  --shadow-sm: 0 1px 3px rgb(24 22 20 / 0.06), 0 1px 2px rgb(24 22 20 / 0.04);
+  --shadow-md: 0 6px 18px rgb(24 22 20 / 0.07);
+  --shadow-lg: 0 16px 40px rgb(24 22 20 / 0.11);
 
-  --shadow-sm: 0 1px 2px rgb(26 28 32 / 0.06);
-
-  --shadow-md: 0 4px 12px rgb(26 28 32 / 0.08);
-
-  --shadow-lg: 0 12px 32px rgb(26 28 32 / 0.1);
-
-  /* 
-      MOTION
-     
-     Animation is subtle and editorial.
-     Prefer transform and opacity over layout properties.
-      */
-
+  /* Motion */
   --motion-instant: 0ms;
-
   --motion-fast: 150ms;
-  --motion-normal: 200ms;
-  --motion-slow: 300ms;
-  --motion-slower: 450ms;
-
-  /* Easing */
+  --motion-normal: 220ms;
+  --motion-slow: 320ms;
+  --motion-slower: 480ms;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
-
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);
-
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
-  /* 
-     OPACITY
-      */
-
+  /* Opacity */
   --opacity-disabled: 0.45;
   --opacity-muted: 0.65;
   --opacity-subtle: 0.8;
+  --opacity-placeholder: 0.72;
 
-  /* 
-     Z-INDEX
-      */
-
+  /* Z-Index */
   --z-base: 0;
-
   --z-content: 10;
-
   --z-header: 20;
-
   --z-sidebar: 30;
-
+  --z-mobile-navigation: 35;
   --z-dropdown: 40;
-
   --z-sticky: 50;
-
   --z-overlay: 60;
-
   --z-modal: 70;
-
   --z-toast: 80;
 
-  /* 
-      INTERACTION
-      */
-
+  /* Interaction & Focus */
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
-
+  --focus-ring-color: var(--color-primary);
   --touch-target-min: 44px;
 
-  /* 
-     EDITORIAL COMPONENT VALUES
-      */
-
-  /* Dashboard */
-
+  /* Component Sizing */
   --dashboard-card-min-height: 14.5rem;
-
   --dashboard-chart-height: 18rem;
-
-  /* Editor */
-
-  --editor-content-width: 46rem;
-
-  --editor-toolbar-height: 3rem;
-
-  /* Tables */
-
   --table-row-height: 3.5rem;
-
-  /* Inputs */
-
   --input-height-sm: 2rem;
   --input-height-md: 2.5rem;
   --input-height-lg: 3rem;
-
-  /* Buttons */
-
   --button-height-sm: 2rem;
   --button-height-md: 2.5rem;
   --button-height-lg: 3rem;
 
-  /* 
-      BREAKPOINT REFERENCE
-     
-     Tailwind remains responsible for responsive utilities.
-     These variables are only useful for CSS that genuinely
-     needs breakpoint-independent values.
-      */
+  /* Scrollbars */
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: color-mix(in srgb, var(--color-outline) 45%, transparent);
 
+  /* Breakpoint Reference */
   --breakpoint-mobile: 640px;
   --breakpoint-tablet: 768px;
   --breakpoint-desktop: 1024px;
@@ -319,59 +250,79 @@
   --breakpoint-ultrawide: 1536px;
 }
 
-/* 
-   DARK THEME FOUNDATION
-   
-   We are defining the tokens now so the component system can
-   support dark mode later without rewriting components.
-
-   The current Stitch implementation is primarily being built
-   in the light editorial theme.
-    */
-
-[data-theme="dark"] {
-  --color-background: #111318;
-  --color-surface: #181a20;
-
-  --color-surface-container-low: #1d2026;
-  --color-surface-container: #23262d;
-  --color-surface-container-high: #2a2d35;
-
-  --color-on-surface: #e3e2e6;
-  --color-on-surface-variant: #c4c6cf;
-
-  --color-primary: #ffb58f;
-  --color-primary-container: #ba5828;
-  --color-on-primary: #3d1605;
-
-  --color-secondary: #bbc7d8;
-  --color-secondary-container: #3d4858;
-
-  --color-tertiary: #e8c077;
-  --color-tertiary-container: #5b4100;
-
-  --color-outline: #8d919a;
-  --color-outline-variant: #44474f;
-
-  --color-success: #9bd09b;
-  --color-warning: #e8c077;
-  --color-error: #ffb4ab;
-  --color-info: #a9c7ff;
-
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.24);
-
-  --shadow-md: 0 4px 12px rgb(0 0 0 / 0.28);
-
-  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.34);
+/* Honor explicit <meta name="color-scheme"> override in CSS */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
 }
 
-/*
-   REDUCED MOTION
-   
-   Components can continue to declare their normal animation,
-   while this global rule respects the user's accessibility
-   preference.
-   */
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Native light-dark() adaptation for modern browsers */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --color-background: light-dark(var(--palette-bg-light), var(--palette-bg-dark));
+    --color-surface: light-dark(var(--palette-surface-light), var(--palette-surface-dark));
+    --color-surface-container-low: light-dark(var(--palette-surface-low-light), var(--palette-surface-low-dark));
+    --color-surface-container: light-dark(var(--palette-surface-mid-light), var(--palette-surface-mid-dark));
+    --color-surface-container-high: light-dark(var(--palette-surface-high-light), var(--palette-surface-high-dark));
+
+    --color-on-surface: light-dark(var(--palette-ink-light), var(--palette-ink-dark));
+    --color-on-surface-variant: light-dark(var(--palette-ink-muted-light), var(--palette-ink-muted-dark));
+
+    --color-primary: light-dark(var(--palette-primary-light), var(--palette-primary-dark));
+    --color-primary-container: light-dark(var(--palette-primary-hover-light), var(--palette-primary-hover-dark));
+    --color-on-primary: light-dark(var(--palette-on-primary-light), var(--palette-on-primary-dark));
+
+    --color-secondary: light-dark(var(--palette-secondary-light), var(--palette-secondary-dark));
+    --color-secondary-container: light-dark(var(--palette-secondary-container-light), var(--palette-secondary-container-dark));
+
+    --color-tertiary: light-dark(var(--palette-tertiary-light), var(--palette-tertiary-dark));
+    --color-tertiary-container: light-dark(var(--palette-tertiary-container-light), var(--palette-tertiary-container-dark));
+
+    --color-outline: light-dark(var(--palette-outline-light), var(--palette-outline-dark));
+    --color-outline-variant: light-dark(var(--palette-outline-variant-light), var(--palette-outline-variant-dark));
+
+    --color-success: light-dark(var(--palette-success-light), var(--palette-success-dark));
+    --color-warning: light-dark(var(--palette-warning-light), var(--palette-warning-dark));
+    --color-error: light-dark(var(--palette-error-light), var(--palette-error-dark));
+    --color-info: light-dark(var(--palette-info-light), var(--palette-info-dark));
+  }
+}
+
+/* Fallback for older browsers without light-dark() */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-background: var(--palette-bg-dark);
+    --color-surface: var(--palette-surface-dark);
+    --color-surface-container-low: var(--palette-surface-low-dark);
+    --color-surface-container: var(--palette-surface-mid-dark);
+    --color-surface-container-high: var(--palette-surface-high-dark);
+    --color-on-surface: var(--palette-ink-dark);
+    --color-on-surface-variant: var(--palette-ink-muted-dark);
+    --color-primary: var(--palette-primary-dark);
+    --color-primary-container: var(--palette-primary-hover-dark);
+    --color-on-primary: var(--palette-on-primary-dark);
+    --color-secondary: var(--palette-secondary-dark);
+    --color-secondary-container: var(--palette-secondary-container-dark);
+    --color-tertiary: var(--palette-tertiary-dark);
+    --color-tertiary-container: var(--palette-tertiary-container-dark);
+    --color-outline: var(--palette-outline-dark);
+    --color-outline-variant: var(--palette-outline-variant-dark);
+    --color-success: var(--palette-success-dark);
+    --color-warning: var(--palette-warning-dark);
+    --color-error: var(--palette-error-dark);
+    --color-info: var(--palette-info-dark);
+  }
+}
+
+[data-theme="dark"] {
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.28);
+  --shadow-sm: 0 2px 6px rgb(0 0 0 / 0.32);
+  --shadow-md: 0 8px 20px rgb(0 0 0 / 0.36);
+  --shadow-lg: 0 18px 44px rgb(0 0 0 / 0.48);
+}
 
 @media (prefers-reduced-motion: reduce) {
   :root {

@@ -12,14 +12,19 @@ export function SidebarSection({
   collapsed = false,
 }: SidebarSectionProps) {
   return (
-    <section className="mb-3 last:mb-0">
-      {!collapsed && (
-        <h2 className="px-3 pb-1.5 pt-3 font-body text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-on-surface-variant)]">
+    <section className="mb-4 last:mb-0">
+      {!collapsed ? (
+        <h2 className="px-3 pb-1.5 pt-2 font-body text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-on-surface-variant)]">
           {label}
         </h2>
+      ) : (
+        <div
+          className="mx-auto my-2 h-px w-6 bg-[var(--color-outline-variant)]"
+          aria-hidden="true"
+        />
       )}
 
-      <div className="space-y-0.5">{children}</div>
+      <div className="space-y-1">{children}</div>
     </section>
   );
 }

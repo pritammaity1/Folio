@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
+import Button from "../../../components/ui/Button";
+import { Icon } from "../../../components/ui/Icon/Icon";
+import { AnimatedPillTabs } from "../../../components/motion/EditorialMotion";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import EditorCanvas from "../../../features/editor/components/EditorCanvas";
 import EditorSideBar from "../../../features/editor/components/EditorSideBar";
@@ -16,8 +19,10 @@ import { auth } from "../../../services/firebase/auth";
 import { createPost } from "../../../services/firebase/posts";
 import { registerMedia } from "../../../services/api/media";
 import { useUploadThing } from "../../../services/uploadthing/client";
+import { getDisplayName } from "../../../utils/format";
 
 type EditorStatus = "draft" | "review" | "scheduled" | "published";
+type EditorMode = "write" | "split" | "preview";
 
 function NewPost() {
   const navigate = useNavigate();
@@ -32,33 +37,22 @@ function NewPost() {
   const [tags, setTags] = useState<string[]>([]);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [previewMode] = useState(false);
+  const [mode, setMode] = useState<EditorMode>("write");
   const [hasSaved, setHasSaved] = useState(false);
 
   const { startUpload, isUploading } = useUploadThing("imageUploader", {
     headers: async () => {
       const currentUser = auth.currentUser;
-
-      if (!currentUser) {
-        throw new Error("You must be signed in.");
-      }
-
+      if (!currentUser) throw new Error("You must be signed in.");
       const token = await currentUser.getIdToken();
-
-      return {
-        Authorization: `Bearer ${token}`,
-      };
+      return { Authorization: `Bearer ${token}` };
     },
   });
 
   const wordCount = useMemo(() => countWords(content), [content]);
   const readingTime = useMemo(() => getReadingTime(wordCount), [wordCount]);
-
   const isBusy = uploadingCover || isUploading || saving;
-
-  const authorName =
-    user?.displayName?.trim() || user?.email?.split("@")[0] || "Editor";
-
+  const authorName = getDisplayName(user?.displayName, user?.email, "Editor");
   const updatedLabel = hasSaved ? "Saved just now" : "Not saved yet";
 
   function resetEditor() {
@@ -74,11 +68,7 @@ function NewPost() {
 
   function handleTitleChange(value: string) {
     setTitle(value);
-
-    if (!slug.trim()) {
-      setSlug(generateSlug(value));
-    }
-
+    if (!slug.trim()) setSlug(generateSlug(value));
     setHasSaved(false);
   }
 
@@ -99,34 +89,28 @@ function NewPost() {
 
   async function uploadCover(file: File) {
     const currentUser = auth.currentUser;
-
     if (!currentUser) {
       toast.error("You must be signed in.");
       return;
     }
-
     if (!file.type.startsWith("image/")) {
       toast.error("Please select an image file.");
       return;
     }
-
     if (file.size > 8 * 1024 * 1024) {
       toast.error("Cover image must be smaller than 8MB.");
       return;
     }
 
     setUploadingCover(true);
-
     try {
       const uploadedFiles = await startUpload([file]);
-
       if (!uploadedFiles?.length) {
         throw new Error("The upload completed without returning a file.");
       }
 
       const uploadedFile = uploadedFiles[0];
       const previewUrl = uploadedFile.ufsUrl ?? uploadedFile.url;
-
       if (!previewUrl) {
         throw new Error("Upload succeeded, but no image URL was returned.");
       }
@@ -142,7 +126,6 @@ function NewPost() {
       setCoverMediaId(media.mediaId);
       setCoverPreviewUrl(previewUrl);
       setHasSaved(false);
-
       toast.success("Cover image uploaded.");
     } catch (error) {
       toast.error(
@@ -153,6 +136,13 @@ function NewPost() {
     }
   }
 
+  function handleSelectExistingCover(mediaId: string, url: string) {
+    setCoverMediaId(mediaId);
+    setCoverPreviewUrl(url);
+    setHasSaved(false);
+    toast.success("Cover image selected from library.");
+  }
+
   function handleRemoveCover() {
     setCoverMediaId(null);
     setCoverPreviewUrl(null);
@@ -160,14 +150,8 @@ function NewPost() {
   }
 
   function validateStory(targetStatus: EditorStatus) {
-    if (!title.trim()) {
-      return "Write a headline first.";
-    }
-
-    if (!slug.trim()) {
-      return "Add a story slug first.";
-    }
-
+    if (!title.trim()) return "Write a headline first.";
+    if (!slug.trim()) return "Add a story slug first.";
     if (
       (targetStatus === "review" ||
         targetStatus === "scheduled" ||
@@ -176,7 +160,6 @@ function NewPost() {
     ) {
       return "Add some story content before continuing.";
     }
-
     return null;
   }
 
@@ -187,14 +170,12 @@ function NewPost() {
     }
 
     const validationError = validateStory(targetStatus);
-
     if (validationError) {
       toast.error(validationError);
       return;
     }
 
     setSaving(true);
-
     try {
       const postId = await createPost({
         title: title.trim(),
@@ -234,102 +215,187 @@ function NewPost() {
     }
   }
 
-  return (
-    <section className="min-h-full bg-[var(--color-background)]">
-      <div className="mx-auto w-full max-w-[var(--canvas-width)] px-[var(--content-padding)] py-6 lg:py-8">
-        <div>
-          {previewMode ? (
-            <article className="mx-auto w-full max-w-[760px] overflow-hidden rounded-[10px] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
-              {coverPreviewUrl && (
-                <img
-                  src={coverPreviewUrl}
-                  alt=""
-                  className="aspect-[16/8.5] w-full object-cover"
-                />
-              )}
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (!isBusy) {
+          void saveStory("draft");
+        }
+      }
+    }
 
-              <div className="px-6 py-10 sm:px-10 sm:py-14">
-                <p className="font-body text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--color-primary)]">
-                  Folio
-                </p>
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
 
-                <h1 className="mt-5 font-display text-[clamp(42px,6vw,68px)] font-semibold leading-[1.02] tracking-[-0.045em] text-[var(--color-on-surface)]">
-                  {title || "Write your headline"}
-                </h1>
+  const livePreviewCard = (
+    <article className="mx-auto w-full max-w-[780px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
+      {coverPreviewUrl && (
+        <img
+          src={coverPreviewUrl}
+          alt={title}
+          className="aspect-[16/8.5] w-full object-cover"
+        />
+      )}
 
-                <p className="mt-6 font-display text-[19px] italic leading-[1.6] text-[var(--color-on-surface-variant)]">
-                  {excerpt || "Write a brief introduction for readers..."}
-                </p>
+      <div className="px-4 py-6 sm:px-10 sm:py-12">
+        <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">
+          Folio Journal · {readingTime} min read
+        </p>
 
-                <div className="mt-10 border-t border-[var(--color-outline-variant)] pt-9">
-                  <div
-                    className="font-display text-[18px] leading-[1.82] text-[var(--color-on-surface)]"
-                    dangerouslySetInnerHTML={{
-                      __html: content || "Begin your story...",
-                    }}
-                  />
-                </div>
+        <h2 className="mt-4 break-words [overflow-wrap:anywhere] font-display text-[clamp(24px,4.5vw,52px)] font-medium leading-[1.06] tracking-[-0.035em] text-[var(--color-on-surface)] sm:leading-[1.03]">
+          {title || "Write your headline"}
+        </h2>
 
-                {tags.length > 0 && (
-                  <div className="mt-10 flex flex-wrap gap-2 border-t border-[var(--color-outline-variant)] pt-6">
-                    {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full bg-[var(--color-surface-container-low)] px-3 py-1.5 font-body text-[10px] font-medium text-[var(--color-on-surface-variant)]"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </article>
-          ) : (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_292px] xl:gap-8">
-              <main className="min-w-0">
-                <EditorCanvas
-                  title={title}
-                  slug={slug}
-                  excerpt={excerpt}
-                  content={content}
-                  coverPreviewUrl={coverPreviewUrl}
-                  wordCount={wordCount}
-                  readingTime={readingTime}
-                  uploadingCover={uploadingCover || isUploading}
-                  disabled={isBusy}
-                  onTitleChange={handleTitleChange}
-                  onSlugChange={handleSlugChange}
-                  onExcerptChange={handleExcerptChange}
-                  onContentChange={handleContentChange}
-                  onUploadCover={(file) => void uploadCover(file)}
-                  onRemoveCover={handleRemoveCover}
-                />
-              </main>
+        <p className="mt-4 break-words font-display text-[17px] italic leading-[1.6] text-[var(--color-on-surface-variant)] sm:text-[19px]">
+          {excerpt || "Write a brief introduction for readers..."}
+        </p>
 
-              <EditorSideBar
-                saving={saving}
-                disabled={isBusy}
-                authorName={authorName}
-                tags={tags}
-                updatedLabel={updatedLabel}
-                wordCount={wordCount}
-                readingTime={readingTime}
-                contentLength={content.replace(/<[^>]*>/g, "").length}
-                hasTitle={Boolean(title.trim())}
-                hasExcerpt={Boolean(excerpt.trim())}
-                hasCoverImage={Boolean(coverPreviewUrl)}
-                onSaveDraft={() => void saveStory("draft")}
-                onPublish={() => void saveStory("published")}
-                onTagsChange={(nextTags) => {
-                  setTags(nextTags);
-                  setHasSaved(false);
-                }}
-              />
-            </div>
-          )}
+        <div className="mt-8 border-t border-[var(--color-outline-variant)] pt-7">
+          <div
+            className="editorial-prose editorial-prose-reader"
+            dangerouslySetInnerHTML={{
+              __html: content || "<p>Begin your story...</p>",
+            }}
+          />
         </div>
+
+        {tags.length > 0 && (
+          <div className="mt-8 flex flex-wrap gap-2 border-t border-[var(--color-outline-variant)] pt-5">
+            {tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-3 py-1 font-body text-[10px] font-semibold text-[var(--color-on-surface-variant)]"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
-    </section>
+    </article>
+  );
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 border-b border-[var(--color-outline-variant)] pb-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">
+            Writing Desk · ⌘S to Save
+          </p>
+          <h1 className="mt-1 break-words [overflow-wrap:anywhere] font-display text-[24px] leading-tight tracking-[-0.025em] text-[var(--color-on-surface)] sm:text-[28px]">
+            {title.trim() || "Untitled story"}
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <AnimatedPillTabs
+            layoutId="new-post-mode"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "write", label: "Write" },
+              { value: "split", label: "Split", className: "hidden xl:inline-flex" },
+              { value: "preview", label: "Preview" },
+            ]}
+          />
+
+          <Button
+            variant="outline"
+            size="sm"
+            loading={saving}
+            disabled={isBusy}
+            onClick={() => void saveStory("draft")}
+          >
+            <Icon name="save" size={14} />
+            <span>Save Draft</span>
+          </Button>
+
+          <Button
+            variant="primary"
+            size="sm"
+            loading={saving}
+            disabled={isBusy}
+            onClick={() => void saveStory("published")}
+          >
+            <Icon name="send" size={14} />
+            <span>Publish</span>
+          </Button>
+        </div>
+      </header>
+
+      {mode === "preview" ? (
+        livePreviewCard
+      ) : mode === "split" ? (
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <div className="min-w-0">
+            <EditorCanvas
+              title={title}
+              slug={slug}
+              excerpt={excerpt}
+              content={content}
+              coverPreviewUrl={coverPreviewUrl}
+              wordCount={wordCount}
+              readingTime={readingTime}
+              uploadingCover={uploadingCover || isUploading}
+              disabled={isBusy}
+              onTitleChange={handleTitleChange}
+              onSlugChange={handleSlugChange}
+              onExcerptChange={handleExcerptChange}
+              onContentChange={handleContentChange}
+              onUploadCover={(file) => void uploadCover(file)}
+              onSelectExistingCover={handleSelectExistingCover}
+              onRemoveCover={handleRemoveCover}
+            />
+          </div>
+          <div className="min-w-0 xl:sticky xl:top-6">{livePreviewCard}</div>
+        </div>
+      ) : (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-8">
+          <div className="min-w-0">
+            <EditorCanvas
+              title={title}
+              slug={slug}
+              excerpt={excerpt}
+              content={content}
+              coverPreviewUrl={coverPreviewUrl}
+              wordCount={wordCount}
+              readingTime={readingTime}
+              uploadingCover={uploadingCover || isUploading}
+              disabled={isBusy}
+              onTitleChange={handleTitleChange}
+              onSlugChange={handleSlugChange}
+              onExcerptChange={handleExcerptChange}
+              onContentChange={handleContentChange}
+              onUploadCover={(file) => void uploadCover(file)}
+              onSelectExistingCover={handleSelectExistingCover}
+              onRemoveCover={handleRemoveCover}
+            />
+          </div>
+
+          <EditorSideBar
+            saving={saving}
+            disabled={isBusy}
+            authorName={authorName}
+            tags={tags}
+            updatedLabel={updatedLabel}
+            wordCount={wordCount}
+            readingTime={readingTime}
+            contentLength={content.replace(/<[^>]*>/g, "").length}
+            hasTitle={Boolean(title.trim())}
+            hasExcerpt={Boolean(excerpt.trim())}
+            hasCoverImage={Boolean(coverPreviewUrl)}
+            onSaveDraft={() => void saveStory("draft")}
+            onPublish={() => void saveStory("published")}
+            onTagsChange={(nextTags) => {
+              setTags(nextTags);
+              setHasSaved(false);
+            }}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 

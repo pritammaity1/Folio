@@ -32,13 +32,13 @@ function EditorHeader({
 
   return (
     <header className="border-b border-[var(--color-outline-variant)] bg-[var(--color-background)]">
-      <div className="mx-auto flex w-full max-w-[var(--canvas-width)] items-center justify-between gap-6 px-[var(--content-padding)] py-5 lg:py-6">
+      <div className="mx-auto flex w-full max-w-[var(--canvas-width)] flex-col gap-4 px-[var(--content-padding-mobile)] py-4 sm:flex-row sm:items-center sm:justify-between sm:px-[var(--content-padding-tablet)] sm:py-5 lg:px-[var(--content-padding-desktop)] lg:py-6">
         <div className="min-w-0">
           <p className="font-body text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--color-primary)]">
             New Post
           </p>
 
-          <h1 className="mt-1 font-display text-[30px] leading-tight tracking-[-0.025em] text-[var(--color-on-surface)] sm:text-[34px]">
+          <h1 className="mt-1 font-display text-[24px] leading-tight tracking-[-0.025em] text-[var(--color-on-surface)] sm:text-[30px] lg:text-[34px]">
             New story
           </h1>
 
@@ -47,7 +47,7 @@ function EditorHeader({
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
           <div
             className={[
               "hidden items-center gap-2 px-2 sm:flex",
@@ -102,7 +102,7 @@ function EditorHeader({
             onClick={onPreview}
             disabled={disabled}
             className={[
-              "hidden h-10 items-center justify-center gap-2 rounded-[6px]",
+              "inline-flex h-10 items-center justify-center gap-2 rounded-[6px]",
               "border border-[var(--color-outline)]",
               "bg-[var(--color-surface)]",
               "px-3.5",
@@ -120,7 +120,6 @@ function EditorHeader({
               "focus-visible:outline-[var(--color-primary)]",
               "focus-visible:outline-offset-2",
               "disabled:pointer-events-none disabled:opacity-40",
-              "md:inline-flex",
             ].join(" ")}
           >
             <Icon name="eye" size={15} strokeWidth={1.8} />

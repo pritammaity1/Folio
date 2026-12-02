@@ -4,43 +4,52 @@ import {
   Activity,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Command,
+  Copy,
+  Edit,
+  ExternalLink,
   Eye,
   EyeOff,
   FileText,
+  Hash,
   Image,
   KeyRound,
   LayoutDashboard,
+  LayoutGrid,
   Leaf,
   Link,
+  List,
   LockKeyhole,
+  LogOut,
   Mail,
   Menu,
+  Monitor,
+  Moon,
   MoreHorizontal,
+  Pencil,
   Plus,
+  RotateCcw,
   Save,
   Search,
   Send,
   Settings,
+  Sparkles,
+  Sun,
+  Trash,
+  TriangleAlert,
   Upload,
   UserRound,
   Users,
   X,
-  Sparkles,
-  Check,
-  LogOut,
-  RotateCcw,
-  Pencil,
-  ArrowUpRight,
-  TriangleAlert,
-  Trash,
-  Edit,
 } from "lucide-react";
 
 export type IconName =
@@ -88,7 +97,16 @@ export type IconName =
   | "arrow-up-right"
   | "triangle-alert"
   | "trash"
-  | "edit";
+  | "edit"
+  | "sun"
+  | "moon"
+  | "monitor"
+  | "command"
+  | "copy"
+  | "external-link"
+  | "grid"
+  | "list"
+  | "hash";
 
 const icons: Record<IconName, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -136,6 +154,15 @@ const icons: Record<IconName, LucideIcon> = {
   "triangle-alert": TriangleAlert,
   trash: Trash,
   edit: Edit,
+  sun: Sun,
+  moon: Moon,
+  monitor: Monitor,
+  command: Command,
+  copy: Copy,
+  "external-link": ExternalLink,
+  grid: LayoutGrid,
+  list: List,
+  hash: Hash,
 };
 
 interface IconProps {

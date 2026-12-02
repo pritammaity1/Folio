@@ -1,204 +1,153 @@
 import { useNavigate } from "react-router-dom";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { toast } from "react-toastify";
 
 import { Icon } from "../../../components/ui/Icon/Icon";
 import PostStatusBadge from "./PostStatusBadge";
+import { formatDate, getReadingTime } from "../../../utils/format";
 import type { Post } from "../../../types/post";
 
 interface PostCardProps {
   post: Post;
   coverImageUrl?: string | null;
-  authorName?: string; // ← Add this
-}
-
-function formatDate(value: Post["createdAt"]) {
-  if (!value) {
-    return "Recently";
-  }
-
-  return value.toDate().toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function getReadingTime(content: string) {
-  const plainText = content
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  const wordCount = plainText ? plainText.split(" ").length : 0;
-
-  return Math.max(1, Math.ceil(wordCount / 200));
+  authorName?: string;
+  onDelete?: (post: Post) => void;
 }
 
 function PostCard({
   post,
   coverImageUrl = null,
   authorName = "",
+  onDelete,
 }: PostCardProps) {
   const navigate = useNavigate();
 
-  function handleOpen() {
-    navigate(`/posts/${post.id}`);
-  }
-
-  function handleEdit(event: React.MouseEvent<HTMLButtonElement>) {
-    event.stopPropagation();
-    navigate(`/posts/${post.id}/edit`);
+  async function handleCopyLink() {
+    const url = `${window.location.origin}/stories/${post.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Story link copied.");
+    } catch {
+      toast.error("Unable to copy link.");
+    }
   }
 
   return (
     <article
-      onClick={handleOpen}
-      className={[
-        "group cursor-pointer",
-        "overflow-hidden rounded-[10px]",
-        "border border-[var(--color-outline-variant)]",
-        "bg-[var(--color-surface)]",
-        "shadow-[var(--shadow-xs)]",
-        "transition-[transform,box-shadow,border-color]",
-        "duration-[var(--motion-normal)]",
-        "ease-[var(--ease-standard)]",
-        "hover:-translate-y-0.5",
-        "hover:border-[var(--color-outline)]",
-        "hover:shadow-[var(--shadow-sm)]",
-      ].join(" ")}
+      onClick={() => navigate(`/posts/${post.id}`)}
+      className="group flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] transition-[transform,box-shadow,border-color] duration-[var(--motion-normal)] hover:-translate-y-0.5 hover:border-[var(--color-outline)] hover:shadow-[var(--shadow-md)]"
     >
-      <div className="grid md:grid-cols-[220px_minmax(0,1fr)]">
-        <div className="relative min-h-[190px] overflow-hidden bg-[var(--color-surface-container-low)] md:min-h-[220px]">
+      <div>
+        <div className="relative aspect-[16/9] overflow-hidden border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)]">
           {coverImageUrl ? (
-            <div
-              role="img"
-              aria-label={post.title}
-              style={{
-                backgroundImage: `url("${coverImageUrl}")`,
-              }}
-              className={[
-                "absolute inset-0",
-                "bg-cover bg-center bg-no-repeat",
-                "transition-transform duration-500 ease-out",
-                "group-hover:scale-[1.025]",
-              ].join(" ")}
+            <img
+              src={coverImageUrl}
+              alt={post.title}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center">
-                <span className="font-display text-[72px] font-semibold italic leading-none text-[var(--color-outline)]/45">
-                  F
-                </span>
-
-                <p className="mt-2 font-body text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--color-on-surface-variant)]">
-                  Folio
-                </p>
-              </div>
+            <div className="flex h-full w-full items-center justify-center">
+              <span className="font-display text-[56px] italic text-[var(--color-outline)]/40">
+                F
+              </span>
             </div>
           )}
 
-          <div className="absolute inset-0 bg-gradient-to-t from-[rgba(26,28,32,0.16)] to-transparent opacity-0 transition-opacity duration-[var(--motion-normal)] group-hover:opacity-100" />
+          <div className="absolute left-3 top-3">
+            <PostStatusBadge status={post.status} />
+          </div>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-between p-5 sm:p-6">
-          <div>
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <PostStatusBadge status={post.status} />
-
-                {post.tags.slice(0, 2).map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full bg-[var(--color-surface-container-low)] px-2.5 py-1 font-body text-[9px] font-medium text-[var(--color-on-surface-variant)]"
-                  >
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                aria-label={`Edit ${post.title}`}
-                title="Edit post"
-                onClick={handleEdit}
-                className={[
-                  "flex h-8 w-8 shrink-0 items-center justify-center",
-                  "rounded-full",
-                  "text-[var(--color-on-surface-variant)]",
-                  "transition-[background-color,color,transform]",
-                  "duration-[var(--motion-fast)]",
-                  "hover:-translate-y-px",
-                  "hover:bg-[var(--color-surface-container-low)]",
-                  "hover:text-[var(--color-primary)]",
-                  "focus-visible:outline-2",
-                  "focus-visible:outline-[var(--color-primary)]",
-                  "focus-visible:outline-offset-2",
-                ].join(" ")}
-              >
-                <Icon name="pencil" size={14} strokeWidth={1.8} />
-              </button>
-            </div>
-
-            <h2
-              className={[
-                "mt-4",
-                "font-display text-[27px] leading-[1.08]",
-                "tracking-[-0.025em]",
-                "text-[var(--color-on-surface)]",
-                "transition-colors duration-[var(--motion-fast)]",
-                "group-hover:text-[var(--color-primary)]",
-              ].join(" ")}
-            >
+        <div className="p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] font-display text-[20px] leading-[1.15] tracking-[-0.02em] text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)] sm:text-[23px]">
               {post.title}
             </h2>
 
-            {post.excerpt && (
-              <p className="mt-3 line-clamp-2 max-w-2xl font-body text-[13px] leading-6 text-[var(--color-on-surface-variant)]">
-                {post.excerpt}
-              </p>
-            )}
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label={`Actions for ${post.title}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-primary)] sm:h-8 sm:w-8"
+                >
+                  <Icon name="more-horizontal" size={16} />
+                </button>
+              </DropdownMenu.Trigger>
+
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  align="end"
+                  sideOffset={6}
+                  collisionPadding={8}
+                  onClick={(e) => e.stopPropagation()}
+                  className="z-[var(--z-dropdown)] w-44 max-w-[calc(100vw-2rem)] rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)] animate-[fadeIn_140ms_ease-out]"
+                >
+                  <DropdownMenu.Item
+                    onSelect={() => navigate(`/posts/${post.id}/edit`)}
+                    className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+                  >
+                    <Icon name="pencil" size={13} />
+                    <span>Edit Story</span>
+                  </DropdownMenu.Item>
+
+                  <DropdownMenu.Item
+                    onSelect={() => void handleCopyLink()}
+                    className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+                  >
+                    <Icon name="copy" size={13} />
+                    <span>Copy Link</span>
+                  </DropdownMenu.Item>
+
+                  {onDelete && (
+                    <>
+                      <DropdownMenu.Separator className="my-1 h-px bg-[var(--color-outline-variant)]" />
+                      <DropdownMenu.Item
+                        onSelect={() => onDelete(post)}
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-error)] outline-none hover:bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)]"
+                      >
+                        <Icon name="trash" size={13} />
+                        <span>Delete</span>
+                      </DropdownMenu.Item>
+                    </>
+                  )}
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-outline-variant)] pt-4">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="font-body text-[10px] text-[var(--color-on-surface-variant)]">
-                {formatDate(post.updatedAt)}
-              </span>
+          {post.excerpt && (
+            <p className="mt-2.5 line-clamp-2 font-body text-[13px] leading-6 text-[var(--color-on-surface-variant)]">
+              {post.excerpt}
+            </p>
+          )}
 
-              <span className="h-1 w-1 rounded-full bg-[var(--color-outline)]" />
-
-              <span className="font-body text-[10px] text-[var(--color-on-surface-variant)]">
-                {getReadingTime(post.content)} min read
-              </span>
-
-              {post.tags.length > 2 && (
-                <>
-                  <span className="h-1 w-1 rounded-full bg-[var(--color-outline)]" />
-
-                  <span className="font-body text-[10px] text-[var(--color-on-surface-variant)]">
-                    +{post.tags.length - 2} tags
-                  </span>
-                </>
-              )}
-
-              {authorName && (
-                <>
-                  <span className="h-1 w-1 rounded-full bg-[var(--color-outline)]" />
-
-                  <span className="font-body text-[10px] text-[var(--color-on-surface-variant)]">
-                    {authorName}
-                  </span>
-                </>
-              )}
+          {post.tags.length > 0 && (
+            <div className="mt-3.5 flex flex-wrap gap-1.5">
+              {post.tags.slice(0, 3).map((tag) => (
+                <span
+                  key={tag}
+                  className="max-w-full truncate rounded-full bg-[var(--color-surface-container-low)] px-2.5 py-0.5 font-body text-[10px] font-medium text-[var(--color-on-surface-variant)]"
+                >
+                  #{tag}
+                </span>
+              ))}
             </div>
-
-            <span className="inline-flex items-center gap-1.5 font-body text-[10px] font-semibold text-[var(--color-on-surface-variant)] transition-[color,transform] duration-[var(--motion-fast)] group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)]">
-              <span>Open story</span>
-
-              <Icon name="arrow-right" size={13} strokeWidth={1.9} />
-            </span>
-          </div>
+          )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-[var(--color-outline-variant)] px-4 py-3 font-mono text-[10px] text-[var(--color-on-surface-variant)] sm:px-5 sm:py-3.5">
+        <span className="min-w-0 truncate">
+          {formatDate(post.updatedAt ?? post.createdAt)} ·{" "}
+          {getReadingTime(post.content)}m{authorName ? ` · ${authorName}` : ""}
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1 font-body text-[11px] font-semibold text-[var(--color-primary)]">
+          <span>Open</span>
+          <Icon name="arrow-right" size={12} />
+        </span>
       </div>
     </article>
   );

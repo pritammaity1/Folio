@@ -1,11 +1,16 @@
-import type { ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
+import Button from "../../../components/ui/Button";
+import Dialog from "../../../components/ui/Dialog";
 import { Icon } from "../../../components/ui/Icon/Icon";
+import { getMediaAssets } from "../../media/services/mediaServices";
+import type { MediaAsset } from "../../../types/media";
 
 interface FeaturedImageProps {
   imageUrl: string | null;
   uploading: boolean;
   disabled?: boolean;
   onSelect: (file: File) => void;
+  onSelectExisting?: (mediaId: string, url: string) => void;
   onRemove: () => void;
 }
 
@@ -14,87 +19,133 @@ function FeaturedImage({
   uploading,
   disabled = false,
   onSelect,
+  onSelectExisting,
   onRemove,
 }: FeaturedImageProps) {
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryAssets, setLibraryAssets] = useState<MediaAsset[]>([]);
+  const [loadingAssets, setLoadingAssets] = useState(false);
+
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-
-    if (file) {
-      onSelect(file);
-    }
-
+    if (file) onSelect(file);
     event.target.value = "";
   }
+
+  async function openMediaPicker() {
+    setLibraryOpen(true);
+    setLoadingAssets(true);
+    try {
+      const assets = await getMediaAssets();
+      setLibraryAssets(assets.filter((a) => a.mimeType.startsWith("image/")));
+    } catch {
+      setLibraryAssets([]);
+    } finally {
+      setLoadingAssets(false);
+    }
+  }
+
+  const pickerModal = (
+    <Dialog
+      open={libraryOpen}
+      onOpenChange={setLibraryOpen}
+      title="Choose cover image"
+      description="Select an existing image from your Media Library."
+      contentClassName="max-w-[640px]"
+    >
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        {loadingAssets ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="aspect-[4/3] animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-surface-container-low)]"
+              />
+            ))}
+          </div>
+        ) : libraryAssets.length === 0 ? (
+          <p className="rounded-[var(--radius-sm)] border border-dashed border-[var(--color-outline-variant)] px-4 py-8 text-center font-body text-[12px] text-[var(--color-on-surface-variant)]">
+            No images found in your Media Library yet.
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {libraryAssets.map((asset) => (
+              <button
+                key={asset.id}
+                type="button"
+                onClick={() => {
+                  onSelectExisting?.(asset.id, asset.url);
+                  setLibraryOpen(false);
+                }}
+                className="group overflow-hidden rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-left transition-colors hover:border-[var(--color-primary)]"
+              >
+                <div className="aspect-[4/3] overflow-hidden">
+                  <img
+                    src={asset.url}
+                    alt={asset.fileName}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <p className="truncate px-2 py-1.5 font-body text-[10px] font-medium text-[var(--color-on-surface)]">
+                  {asset.fileName}
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Dialog>
+  );
 
   if (imageUrl) {
     return (
       <section>
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="font-body text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--color-on-surface)]">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--color-on-surface)]">
               Cover Image
             </p>
-
-            <p className="mt-1.5 font-body text-[11px] leading-5 text-[var(--color-on-surface-variant)]">
-              This image will introduce the story to readers.
+            <p className="mt-1 font-body text-[11px] text-[var(--color-on-surface-variant)]">
+              Introduces the story across the Journal and previews.
             </p>
           </div>
-
-          <div className="hidden font-body text-[10px] text-[var(--color-on-surface-variant)] sm:block">
-            Recommended · wide landscape
-          </div>
+          <span className="hidden font-mono text-[10px] text-[var(--color-on-surface-variant)] sm:inline">
+            Landscape · 16:9
+          </span>
         </div>
 
-        <div className="group relative mt-5 overflow-hidden rounded-[8px] bg-[var(--color-surface-container-low)]">
+        <div className="group relative mt-4 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)]">
           <img
             src={imageUrl}
             alt="Story cover"
-            className={[
-              "aspect-[16/7.8] w-full object-cover",
-              "transition-transform duration-500",
-              "ease-[var(--ease-standard)]",
-              "group-hover:scale-[1.01]",
-            ].join(" ")}
+            className="aspect-[16/8] w-full object-cover transition-transform duration-500 ease-[var(--ease-standard)] group-hover:scale-[1.01]"
           />
 
-          <div
-            className={[
-              "absolute inset-x-0 bottom-0",
-              "flex items-center justify-between gap-4",
-              "bg-black/55 px-4 py-3.5",
-              "backdrop-blur-[10px]",
-              "opacity-0 transition-opacity duration-[var(--motion-fast)]",
-              "group-hover:opacity-100",
-              "focus-within:opacity-100",
-            ].join(" ")}
-          >
-            <div className="min-w-0">
-              <p className="font-body text-[11px] font-semibold text-white">
-                Cover image
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-black/75 px-4 py-3 backdrop-blur-md sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-black/60 sm:opacity-0 sm:transition-opacity sm:duration-[var(--motion-fast)] sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+            <p className="font-body text-[11px] font-semibold text-white">
+              Cover ready
+            </p>
 
-              <p className="mt-0.5 font-body text-[10px] text-white/65">
-                Ready for publication
-              </p>
-            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {onSelectExisting && (
+                <button
+                  type="button"
+                  onClick={() => void openMediaPicker()}
+                  disabled={disabled || uploading}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/25 bg-black/30 px-2.5 py-1.5 font-body text-[10px] font-semibold text-white hover:bg-black/50"
+                >
+                  <Icon name="media" size={12} />
+                  <span>Library</span>
+                </button>
+              )}
 
-            <div className="flex shrink-0 items-center gap-2">
-              <label
-                className={[
-                  "inline-flex cursor-pointer items-center gap-2",
-                  "rounded-[6px] bg-white/95 px-3 py-2",
-                  "font-body text-[10px] font-semibold",
-                  "text-[var(--color-on-surface)]",
-                  "transition-opacity duration-[var(--motion-fast)]",
-                  "hover:opacity-90",
-                  disabled ? "pointer-events-none opacity-50" : "",
-                ].join(" ")}
-              >
-                <Icon name="upload" size={13} strokeWidth={1.9} />
-                Replace
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] bg-white/95 px-2.5 py-1.5 font-body text-[10px] font-semibold text-[#181614] hover:opacity-90">
+                <Icon name="upload" size={12} />
+                <span>Replace</span>
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,image/jpg"
+                  accept="image/png,image/jpeg,image/jpg,image/webp"
                   className="hidden"
                   disabled={disabled || uploading}
                   onChange={handleFileChange}
@@ -105,125 +156,74 @@ function FeaturedImage({
                 type="button"
                 onClick={onRemove}
                 disabled={disabled || uploading}
-                className={[
-                  "inline-flex items-center gap-2",
-                  "rounded-[6px]",
-                  "border border-white/20",
-                  "bg-black/25 px-3 py-2",
-                  "font-body text-[10px] font-semibold",
-                  "text-white",
-                  "transition-[background-color,border-color]",
-                  "duration-[var(--motion-fast)]",
-                  "hover:border-white/35 hover:bg-black/40",
-                  "disabled:pointer-events-none disabled:opacity-50",
-                ].join(" ")}
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-white/25 bg-black/30 px-2.5 py-1.5 font-body text-[10px] font-semibold text-white hover:bg-red-600/80"
               >
-                <Icon name="x" size={13} strokeWidth={1.9} />
-                Remove
+                <Icon name="x" size={12} />
+                <span>Remove</span>
               </button>
             </div>
           </div>
         </div>
+
+        {pickerModal}
       </section>
     );
   }
 
   return (
     <section>
-      <div>
-        <p className="font-body text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--color-on-surface)]">
-          Cover Image
-        </p>
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--color-on-surface)]">
+            Cover Image
+          </p>
+          <p className="mt-1 font-body text-[11px] text-[var(--color-on-surface-variant)]">
+            Upload a new landscape image or pick one from your Media Library.
+          </p>
+        </div>
 
-        <p className="mt-1.5 font-body text-[11px] leading-5 text-[var(--color-on-surface-variant)]">
-          A strong landscape image gives the publication a memorable first
-          impression.
-        </p>
+        {onSelectExisting && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={disabled || uploading}
+            onClick={() => void openMediaPicker()}
+            className="shrink-0"
+          >
+            <Icon name="media" size={13} />
+            <span>From Library</span>
+          </Button>
+        )}
       </div>
 
       <label
         className={[
-          "group mt-5 flex min-h-[280px] cursor-pointer flex-col",
-          "items-center justify-center",
-          "rounded-[8px]",
-          "border border-dashed border-[var(--color-outline)]",
-          "bg-[var(--color-background)]",
-          "px-6 py-12 text-center",
-          "transition-[background-color,border-color,transform]",
-          "duration-[var(--motion-fast)]",
-          "ease-[var(--ease-standard)]",
-          "hover:-translate-y-px",
-          "hover:border-[var(--color-primary)]",
-          "hover:bg-[var(--color-surface-container-low)]",
+          "group mt-4 flex min-h-[170px] cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-outline)] bg-[var(--color-background)] px-4 py-7 text-center transition-[background-color,border-color] duration-[var(--motion-fast)] hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-container-low)] sm:min-h-[220px] sm:px-6 sm:py-10",
           disabled ? "pointer-events-none opacity-55" : "",
         ].join(" ")}
       >
-        <span
-          className={[
-            "flex h-12 w-12 items-center justify-center rounded-full",
-            "border border-[var(--color-outline-variant)]",
-            "bg-[var(--color-surface)]",
-            "text-[var(--color-on-surface-variant)]",
-            "shadow-[var(--shadow-xs)]",
-            "transition-[border-color,background-color,color,transform]",
-            "duration-[var(--motion-fast)]",
-            "group-hover:-translate-y-0.5",
-            "group-hover:border-[var(--color-primary)]",
-            "group-hover:bg-[var(--color-primary)]",
-            "group-hover:text-[var(--color-on-primary)]",
-          ].join(" ")}
-        >
-          <Icon name="image" size={20} strokeWidth={1.7} />
+        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface)] text-[var(--color-primary)] shadow-[var(--shadow-xs)] transition-transform group-hover:-translate-y-0.5">
+          <Icon name="image" size={19} strokeWidth={1.7} />
         </span>
 
-        <p className="mt-5 font-display text-[22px] font-semibold tracking-[-0.02em] text-[var(--color-on-surface)]">
+        <p className="mt-4 font-display text-[21px] font-semibold tracking-[-0.02em] text-[var(--color-on-surface)]">
           {uploading ? "Uploading cover..." : "Add a cover image"}
         </p>
 
-        <p className="mt-2 max-w-[430px] font-body text-[12px] leading-5 text-[var(--color-on-surface-variant)]">
-          Choose a wide image that complements the story and gives readers a
-          sense of what they are about to read.
+        <p className="mt-1.5 font-mono text-[10px] text-[var(--color-on-surface-variant)]">
+          PNG, JPG, or WebP · up to 8MB
         </p>
-
-        <span
-          className={[
-            "mt-5 inline-flex items-center gap-2 rounded-[6px]",
-            "bg-[var(--color-primary)] px-4 py-2.5",
-            "font-body text-[11px] font-semibold",
-            "text-[var(--color-on-primary)]",
-            "shadow-[var(--shadow-xs)]",
-            "transition-[background-color,transform,box-shadow]",
-            "duration-[var(--motion-fast)]",
-            "group-hover:bg-[var(--color-primary-container)]",
-            "group-hover:shadow-[var(--shadow-sm)]",
-            "active:translate-y-px",
-          ].join(" ")}
-        >
-          {uploading ? (
-            <>
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white" />
-              Uploading
-            </>
-          ) : (
-            <>
-              <Icon name="upload" size={14} strokeWidth={1.9} />
-              Choose image
-            </>
-          )}
-        </span>
-
-        <span className="mt-3 font-body text-[10px] text-[var(--color-outline)]">
-          JPG, JPEG or PNG · up to 8MB
-        </span>
 
         <input
           type="file"
-          accept="image/png,image/jpeg,image/jpg"
+          accept="image/png,image/jpeg,image/jpg,image/webp"
           className="hidden"
           disabled={disabled || uploading}
           onChange={handleFileChange}
         />
       </label>
+
+      {pickerModal}
     </section>
   );
 }

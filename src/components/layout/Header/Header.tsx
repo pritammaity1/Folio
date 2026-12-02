@@ -1,158 +1,63 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { signOut } from "firebase/auth";
 
 import { Icon } from "../../ui/Icon/Icon";
+import ThemeToggle from "../../ui/ThemeToggle";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { auth } from "../../../services/firebase/auth";
+import { getDisplayName, getInitials } from "../../../utils/format";
 
 interface HeaderProps {
   title?: string;
+  onOpenCommand?: () => void;
 }
 
-interface RouteTitle {
-  pattern: RegExp;
-  title: string;
-}
-
-const routeTitles: RouteTitle[] = [
-  {
-    pattern: /^\/dashboard$/,
-    title: "Dashboard",
-  },
-  {
-    pattern: /^\/blog$/,
-    title: "Blog",
-  },
-  {
-    pattern: /^\/posts$/,
-    title: "Posts",
-  },
-  {
-    pattern: /^\/posts\/new$/,
-    title: "New Post",
-  },
-  {
-    pattern: /^\/posts\/[^/]+\/edit$/,
-    title: "Edit Post",
-  },
-  {
-    pattern: /^\/posts\/[^/]+$/,
-    title: "Post",
-  },
-  {
-    pattern: /^\/media$/,
-    title: "Media",
-  },
-  {
-    pattern: /^\/analytics$/,
-    title: "Analytics",
-  },
-  {
-    pattern: /^\/users$/,
-    title: "Users",
-  },
-  {
-    pattern: /^\/settings$/,
-    title: "Settings",
-  },
-  {
-    pattern: /^\/settings\/profile$/,
-    title: "Profile Settings",
-  },
-  {
-    pattern: /^\/settings\/security$/,
-    title: "Security",
-  },
-  {
-    pattern: /^\/settings\/notifications$/,
-    title: "Notifications",
-  },
-  {
-    pattern: /^\/settings\/appearance$/,
-    title: "Appearance",
-  },
-  {
-    pattern: /^\/settings\/roles$/,
-    title: "Roles & Permissions",
-  },
-  {
-    pattern: /^\/profile$/,
-    title: "Profile",
-  },
+const routeTitles: Array<{ pattern: RegExp; title: string; parent?: string }> = [
+  { pattern: /^\/dashboard$/, title: "Overview" },
+  { pattern: /^\/blog$/, title: "Journal" },
+  { pattern: /^\/posts$/, title: "Stories" },
+  { pattern: /^\/posts\/new$/, title: "New Story", parent: "Stories" },
+  { pattern: /^\/posts\/[^/]+\/edit$/, title: "Edit Story", parent: "Stories" },
+  { pattern: /^\/posts\/[^/]+$/, title: "Story Preview", parent: "Stories" },
+  { pattern: /^\/media$/, title: "Media Library" },
+  { pattern: /^\/settings/, title: "Settings" },
 ];
 
-function getRouteTitle(pathname: string) {
-  const matchedRoute = routeTitles.find((route) =>
-    route.pattern.test(pathname),
+function getRouteMeta(pathname: string): { title: string; parent?: string } {
+  return (
+    routeTitles.find((route) => route.pattern.test(pathname)) ?? {
+      title: "Folio",
+      parent: undefined,
+    }
   );
-
-  return matchedRoute?.title ?? "Folio";
 }
 
-function getUserInitial(displayName?: string | null, email?: string | null) {
-  const source = displayName?.trim() || email?.trim() || "Editor";
-
-  return source.charAt(0).toUpperCase();
-}
-
-export function Header({ title }: HeaderProps) {
+export function Header({ title, onOpenCommand }: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  const pageTitle = useMemo(() => {
-    return title?.trim() || getRouteTitle(location.pathname);
+  const routeMeta = useMemo(() => {
+    const found = getRouteMeta(location.pathname);
+    return {
+      title: title?.trim() || found.title,
+      parent: found.parent,
+    };
   }, [location.pathname, title]);
 
-  const userInitial = getUserInitial(user?.displayName, user?.email);
-
-  const userName =
-    user?.displayName?.trim() || user?.email?.split("@")[0] || "Editor";
-
-  useEffect(() => {
-    function handlePointerDown(event: MouseEvent) {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-    };
-  }, []);
-
-  useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
+  const userName = getDisplayName(user?.displayName, user?.email, "Editor");
+  const userInitial = getInitials(userName, "E");
 
   async function handleLogout() {
-    if (loggingOut) {
-      return;
-    }
-
+    if (loggingOut) return;
     setLoggingOut(true);
 
     try {
       await signOut(auth);
-      setMenuOpen(false);
       navigate("/", { replace: true });
     } catch (error) {
       console.error("Failed to sign out.", error);
@@ -161,113 +66,148 @@ export function Header({ title }: HeaderProps) {
   }
 
   return (
-    <header
-      className={[
-        "sticky top-0 z-[var(--z-header)]",
-        "flex h-[var(--header-height)] shrink-0 items-center",
-        "border-b border-[var(--color-outline-variant)]",
-        "bg-[var(--color-background)]",
-      ].join(" ")}
-    >
-      <div className="flex h-full min-w-0 flex-1 items-center justify-between px-4 sm:px-5 lg:px-6">
-        <div className="flex min-w-0 items-center">
-          <h1
-            className={[
-              "truncate",
-              "font-body text-[16px] font-semibold",
-              "tracking-[-0.01em]",
-              "text-[var(--color-on-surface)]",
-            ].join(" ")}
+    <header className="sticky top-0 z-[var(--z-header)] flex h-[var(--header-height)] shrink-0 items-center border-b border-[var(--color-outline-variant)] bg-[color-mix(in_srgb,var(--color-background)_92%,transparent)] backdrop-blur-md">
+      <div className="flex h-full min-w-0 flex-1 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link
+            to="/dashboard"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)] lg:hidden"
           >
-            {pageTitle}
-          </h1>
+            <span className="font-display text-[14px] font-semibold leading-none">
+              F
+            </span>
+          </Link>
+
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-2 font-body text-[13px]"
+          >
+            <Link
+              to="/dashboard"
+              className="hidden font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)] sm:inline"
+            >
+              Studio
+            </Link>
+            <span
+              className="hidden text-[var(--color-outline)] sm:inline"
+              aria-hidden="true"
+            >
+              /
+            </span>
+
+            {routeMeta.parent && (
+              <>
+                <Link
+                  to="/posts"
+                  className="hidden shrink-0 whitespace-nowrap text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)] sm:inline"
+                >
+                  {routeMeta.parent}
+                </Link>
+                <span
+                  className="hidden shrink-0 text-[var(--color-outline)] sm:inline"
+                  aria-hidden="true"
+                >
+                  /
+                </span>
+              </>
+            )}
+
+            <span className="truncate font-semibold text-[var(--color-on-surface)]">
+              {routeMeta.title}
+            </span>
+          </nav>
         </div>
 
-        <div ref={menuRef} className="relative ml-4 shrink-0">
-          <button
-            type="button"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-label={`Open ${userName} account menu`}
-            title={userName}
-            onClick={() => setMenuOpen((current) => !current)}
-            className={[
-              "group flex h-10 w-10 items-center justify-center",
-              "rounded-full",
-              "!bg-[var(--color-primary)]",
-              "font-body text-[13px] font-bold",
-              "!text-[var(--color-on-primary)]",
-              "shadow-[var(--shadow-sm)]",
-              "transition-[background-color,box-shadow,transform]",
-              "duration-[var(--motion-fast)]",
-              "ease-[var(--ease-standard)]",
-              "hover:!bg-[var(--color-primary-container)]",
-              "hover:shadow-[var(--shadow-md)]",
-              "active:translate-y-px",
-              "focus-visible:outline-2",
-              "focus-visible:outline-[var(--color-primary)]",
-              "focus-visible:outline-offset-2",
-            ].join(" ")}
-          >
-            <span aria-hidden="true">{userInitial}</span>
-          </button>
-
-          {menuOpen && (
-            <div
-              role="menu"
-              aria-label="Account menu"
-              className={[
-                "absolute right-0 top-[calc(100%+10px)]",
-                "w-[190px] overflow-hidden",
-                "rounded-[8px]",
-                "border border-[var(--color-outline-variant)]",
-                "bg-[var(--color-surface)]",
-                "p-1.5",
-                "shadow-[var(--shadow-lg)]",
-                "origin-top-right",
-                "animate-[fadeIn_140ms_ease-out]",
-              ].join(" ")}
-            >
-              <div className="px-3 py-2.5">
-                <p className="truncate font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
-                  {userName}
-                </p>
-
-                {user?.email && (
-                  <p className="mt-0.5 truncate font-body text-[10px] text-[var(--color-on-surface-variant)]">
-                    {user.email}
-                  </p>
-                )}
-              </div>
-
-              <div className="my-1 h-px bg-[var(--color-outline-variant)]" />
-
+        <div className="flex shrink-0 items-center gap-2">
+          {onOpenCommand && (
+            <>
               <button
                 type="button"
-                role="menuitem"
-                disabled={loggingOut}
-                onClick={() => {
-                  void handleLogout();
-                }}
-                className={[
-                  "flex w-full items-center gap-2.5",
-                  "rounded-[6px]",
-                  "px-3 py-2.5",
-                  "font-body text-[12px] font-medium",
-                  "text-[var(--color-on-surface)]",
-                  "transition-[background-color,color]",
-                  "duration-[var(--motion-fast)]",
-                  "hover:bg-[var(--color-surface-container-low)]",
-                  "hover:text-[var(--color-primary)]",
-                  "disabled:pointer-events-none disabled:opacity-50",
-                ].join(" ")}
+                onClick={onOpenCommand}
+                aria-label="Open quick jump menu"
+                title="Quick jump (⌘K)"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] text-[var(--color-on-surface-variant)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--color-outline)] hover:text-[var(--color-on-surface)] sm:hidden"
               >
-                <Icon name="logout" size={15} strokeWidth={1.9} />
-
-                <span>{loggingOut ? "Signing out..." : "Log out"}</span>
+                <Icon name="search" size={15} />
               </button>
-            </div>
+              <button
+                type="button"
+                onClick={onOpenCommand}
+                aria-label="Open quick jump menu"
+                className="hidden h-9 items-center gap-2.5 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 font-body text-[12px] text-[var(--color-on-surface-variant)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--color-outline)] hover:text-[var(--color-on-surface)] sm:inline-flex"
+              >
+                <Icon name="search" size={14} />
+                <span>Command</span>
+                <kbd className="rounded border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-1.5 py-0.5 font-mono text-[10px]">
+                  ⌘K
+                </kbd>
+              </button>
+            </>
           )}
+
+          <ThemeToggle variant="compact" />
+
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                aria-label={`Open ${userName} account menu`}
+                title={userName}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary)] font-body text-[12px] font-bold text-[var(--color-on-primary)] shadow-[var(--shadow-xs)] transition-[background-color,box-shadow,transform] duration-[var(--motion-fast)] hover:bg-[var(--color-primary-container)] hover:shadow-[var(--shadow-sm)] active:translate-y-px focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2"
+              >
+                <span aria-hidden="true">{userInitial}</span>
+              </button>
+            </DropdownMenu.Trigger>
+
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={8}
+                collisionPadding={8}
+                className="z-[var(--z-dropdown)] w-[210px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)] animate-[fadeIn_140ms_ease-out]"
+              >
+                <div className="px-3 py-2">
+                  <p className="truncate font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
+                    {userName}
+                  </p>
+                  {user?.email && (
+                    <p className="mt-0.5 truncate font-body text-[11px] text-[var(--color-on-surface-variant)]">
+                      {user.email}
+                    </p>
+                  )}
+                </div>
+
+                <DropdownMenu.Separator className="my-1 h-px bg-[var(--color-outline-variant)]" />
+
+                <DropdownMenu.Item
+                  onSelect={() => navigate("/blog")}
+                  className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-primary)] focus:bg-[var(--color-surface-container-low)]"
+                >
+                  <Icon name="book-open" size={14} />
+                  <span>View Journal</span>
+                </DropdownMenu.Item>
+
+                <DropdownMenu.Item
+                  onSelect={() => navigate("/settings")}
+                  className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-primary)] focus:bg-[var(--color-surface-container-low)]"
+                >
+                  <Icon name="settings" size={14} />
+                  <span>Settings</span>
+                </DropdownMenu.Item>
+
+                <DropdownMenu.Separator className="my-1 h-px bg-[var(--color-outline-variant)]" />
+
+                <DropdownMenu.Item
+                  disabled={loggingOut}
+                  onSelect={() => void handleLogout()}
+                  className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-error)] outline-none hover:bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)] focus:bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)] disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <Icon name="logout" size={14} />
+                  <span>{loggingOut ? "Signing out..." : "Log out"}</span>
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </div>
       </div>
     </header>
