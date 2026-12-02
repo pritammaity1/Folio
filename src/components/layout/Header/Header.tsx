@@ -66,7 +66,7 @@ export function Header({ title, onOpenCommand }: HeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-[var(--z-header)] flex h-[var(--header-height)] shrink-0 items-center border-b border-[var(--color-outline-variant)] bg-[color-mix(in_srgb,var(--color-background)_92%,transparent)] backdrop-blur-md">
+    <header className="sticky top-0 z-[var(--z-header)] flex h-[var(--header-height)] shrink-0 items-center border-b border-[var(--color-outline-variant)] bg-[var(--color-background)]">
       <div className="flex h-full min-w-0 flex-1 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link

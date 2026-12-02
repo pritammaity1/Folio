@@ -388,11 +388,13 @@ function EditPost() {
   const livePreviewCard = (
     <article className="mx-auto w-full max-w-[800px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
       {coverPreviewUrl && (
-        <img
-          src={coverPreviewUrl}
-          alt={title}
-          className="aspect-[16/8.2] w-full object-cover"
-        />
+        <div className="border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)]/50 p-3 sm:p-4">
+          <img
+            src={coverPreviewUrl}
+            alt={title}
+            className="mx-auto block h-auto max-h-[min(60dvh,520px)] w-auto max-w-full rounded-[var(--radius-sm)]"
+          />
+        </div>
       )}
 
       <div className="px-4 py-6 sm:px-10 sm:py-12">

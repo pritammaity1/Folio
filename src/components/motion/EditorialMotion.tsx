@@ -1,5 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "motion/react";
 import { cn } from "../../lib/cn";
 
 interface EditorialFadeInProps {
@@ -201,6 +208,147 @@ export function ReadingProgress() {
       style={{ scaleX }}
       aria-hidden="true"
       className="fixed inset-x-0 top-0 z-[var(--z-sticky)] h-[2.5px] origin-left bg-[var(--color-primary)]"
+    />
+  );
+}
+
+interface EditorialHoverCardProps {
+  children: ReactNode;
+  y?: number;
+  scale?: number;
+  className?: string;
+}
+
+export function EditorialHoverCard({
+  children,
+  y = -6,
+  scale = 1.006,
+  className,
+}: EditorialHoverCardProps) {
+  const prefersReduced = useReducedMotion();
+
+  if (prefersReduced) {
+    return (
+      <div
+        className={cn(
+          "group relative rounded-[var(--radius-md)] transition-[transform,box-shadow] duration-300 ease-[var(--ease-standard)] hover:-translate-y-1.5 hover:shadow-[var(--shadow-lg)]",
+          className,
+        )}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[var(--radius-md)]"
+        >
+          <span className="block h-[2px] w-full origin-left scale-x-0 bg-[linear-gradient(90deg,var(--color-primary),color-mix(in_srgb,var(--color-primary)_30%,transparent))] transition-transform duration-300 ease-[var(--ease-standard)] group-hover:scale-x-100" />
+        </div>
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      initial="rest"
+      animate="rest"
+      whileHover="hover"
+      variants={{
+        rest: { y: 0, scale: 1 },
+        hover: { y, scale },
+      }}
+      transition={{ type: "spring", stiffness: 320, damping: 22, mass: 0.55 }}
+      className={cn(
+        "group relative rounded-[var(--radius-md)] transition-shadow duration-300 hover:shadow-[var(--shadow-lg)]",
+        className,
+      )}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[var(--radius-md)]"
+      >
+        <motion.span
+          variants={{
+            rest: { scaleX: 0, opacity: 0 },
+            hover: { scaleX: 1, opacity: 1 },
+          }}
+          transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
+          className="block h-[2px] w-full origin-left bg-[linear-gradient(90deg,var(--color-primary),color-mix(in_srgb,var(--color-primary)_30%,transparent))]"
+        />
+      </div>
+      {children}
+    </motion.div>
+  );
+}
+
+interface EditorialSpotlightProps {
+  size?: number;
+  className?: string;
+}
+
+export function EditorialSpotlight({
+  size = 240,
+  className,
+}: EditorialSpotlightProps) {
+  const prefersReduced = useReducedMotion();
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = useState(false);
+
+  const rawX = useMotionValue(-size);
+  const rawY = useMotionValue(-size);
+  const smoothX = useSpring(rawX, { stiffness: 320, damping: 32, mass: 0.4 });
+  const smoothY = useSpring(rawY, { stiffness: 320, damping: 32, mass: 0.4 });
+
+  const background = useMotionTemplate`radial-gradient(${size}px circle at ${smoothX}px ${smoothY}px, color-mix(in srgb, var(--color-primary) 13%, transparent), transparent 72%)`;
+
+  useEffect(() => {
+    if (prefersReduced) {
+      return;
+    }
+
+    const parent = spotlightRef.current?.parentElement;
+    if (!parent) {
+      return;
+    }
+
+    function handleMove(event: PointerEvent) {
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      rawX.set(event.clientX - rect.left);
+      rawY.set(event.clientY - rect.top);
+    }
+
+    function handleEnter() {
+      setHovered(true);
+    }
+
+    function handleLeave() {
+      setHovered(false);
+    }
+
+    parent.addEventListener("pointermove", handleMove);
+    parent.addEventListener("pointerenter", handleEnter);
+    parent.addEventListener("pointerleave", handleLeave);
+
+    return () => {
+      parent.removeEventListener("pointermove", handleMove);
+      parent.removeEventListener("pointerenter", handleEnter);
+      parent.removeEventListener("pointerleave", handleLeave);
+    };
+  }, [prefersReduced, rawX, rawY]);
+
+  if (prefersReduced) {
+    return null;
+  }
+
+  return (
+    <motion.div
+      ref={spotlightRef}
+      aria-hidden="true"
+      style={{ background }}
+      className={cn(
+        "pointer-events-none absolute inset-0 z-0 transition-opacity duration-300",
+        hovered ? "opacity-100" : "opacity-0",
+        className,
+      )}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { EditorialHoverCard } from "../../../components/motion/EditorialMotion";
 import Card, { CardHeader } from "../../../components/ui/Card";
 import EmptyState from "../../../components/ui/EmptyState";
 import { Icon } from "../../../components/ui/Icon/Icon";
@@ -34,7 +35,8 @@ export function RecentActivity({ posts }: RecentActivityProps) {
     .slice(0, 5);
 
   return (
-    <Card className="flex h-full flex-col">
+    <EditorialHoverCard className="flex min-h-0 flex-1 flex-col">
+      <Card className="flex min-h-0 flex-1 flex-col">
       <CardHeader className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
@@ -67,7 +69,10 @@ export function RecentActivity({ posts }: RecentActivityProps) {
         <div className="p-4 sm:p-6">
           <ol className="relative space-y-5 border-l border-[var(--color-outline-variant)] pl-4 sm:pl-5">
             {timeline.map((post) => (
-              <li key={post.id} className="relative">
+              <li
+                key={post.id}
+                className="relative transition-transform duration-200 ease-[var(--ease-standard)] hover:translate-x-1"
+              >
                 <span
                   aria-hidden="true"
                   className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-primary)] sm:-left-[25px]"
@@ -94,7 +99,8 @@ export function RecentActivity({ posts }: RecentActivityProps) {
           </ol>
         </div>
       )}
-    </Card>
+      </Card>
+    </EditorialHoverCard>
   );
 }
 

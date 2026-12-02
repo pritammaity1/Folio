@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   BarChart3,
   BookOpen,
@@ -75,6 +76,7 @@ export type IconName =
   | "check-circle"
   | "arrow-right"
   | "arrow-left"
+  | "arrow-up"
   | "eye"
   | "eye-off"
   | "lock"
@@ -131,6 +133,7 @@ const icons: Record<IconName, LucideIcon> = {
   "check-circle": CheckCircle2,
   "arrow-right": ArrowRight,
   "arrow-left": ArrowLeft,
+  "arrow-up": ArrowUp,
   eye: Eye,
   "eye-off": EyeOff,
   lock: LockKeyhole,

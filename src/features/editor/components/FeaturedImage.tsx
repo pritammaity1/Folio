@@ -119,7 +119,7 @@ function FeaturedImage({
           <img
             src={imageUrl}
             alt="Story cover"
-            className="aspect-[16/8] w-full object-cover transition-transform duration-500 ease-[var(--ease-standard)] group-hover:scale-[1.01]"
+            className="mx-auto block h-auto max-h-[380px] w-auto max-w-full transition-transform duration-500 ease-[var(--ease-standard)] group-hover:scale-[1.01]"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3 bg-black/75 px-4 py-3 backdrop-blur-md sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-black/60 sm:opacity-0 sm:transition-opacity sm:duration-[var(--motion-fast)] sm:group-hover:opacity-100 sm:focus-within:opacity-100">

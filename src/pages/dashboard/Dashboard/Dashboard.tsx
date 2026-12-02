@@ -9,6 +9,8 @@ import PageHeader from "../../../components/ui/PageHeader";
 import Skeleton from "../../../components/ui/Skeleton";
 import {
   EditorialFadeIn,
+  EditorialHoverCard,
+  EditorialSpotlight,
   SlidingCounter,
 } from "../../../components/motion/EditorialMotion";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
@@ -33,40 +35,76 @@ function getGreeting(hour: number) {
 }
 
 function MetricCard({
+  index,
   label,
   value,
   description,
-  icon,
+  to,
+  accentTone = "default",
   delay = 0,
 }: {
+  index: string;
   label: string;
   value: number;
   description: string;
-  icon: "posts" | "book-open" | "pencil" | "clock";
+  to: string;
+  accentTone?: "default" | "live" | "warm";
   delay?: number;
 }) {
   return (
     <EditorialFadeIn delay={delay}>
-      <Card className="p-5 transition-[border-color,box-shadow] duration-[var(--motion-fast)] hover:border-[var(--color-outline)] hover:shadow-[var(--shadow-sm)]">
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-on-surface-variant)]">
-            {label}
-          </p>
-          <Icon
-            name={icon}
-            size={15}
-            className="text-[var(--color-primary)]"
+      <Link
+        to={to}
+        className="group block focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2 rounded-[var(--radius-md)]"
+      >
+        <Card className="relative p-5 transition-[border-color,box-shadow,transform,background-color] duration-[var(--motion-normal)] ease-[var(--ease-standard)] hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--color-primary)_42%,var(--color-outline))] hover:shadow-[var(--shadow-md)]">
+          <EditorialSpotlight size={200} />
+
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 bg-[var(--color-primary)] transition-transform duration-300 ease-[var(--ease-standard)] group-hover:scale-x-100"
           />
-        </div>
 
-        <p className="mt-3 font-display text-[36px] leading-none tracking-[-0.03em] text-[var(--color-on-surface)]">
-          <SlidingCounter value={value} />
-        </p>
+          <div className="relative z-10">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-on-surface-variant)] transition-colors group-hover:text-[var(--color-on-surface)]">
+                {label}
+              </p>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.08em] text-[var(--color-outline)] transition-colors group-hover:text-[var(--color-primary)]">
+                {accentTone === "live" && (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]"
+                    aria-hidden="true"
+                  />
+                )}
+                {accentTone === "warm" && value > 0 && (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{index}</span>
+              </span>
+            </div>
 
-        <p className="mt-2.5 font-body text-[12px] leading-5 text-[var(--color-on-surface-variant)]">
-          {description}
-        </p>
-      </Card>
+            <div className="mt-3 flex items-baseline justify-between gap-3">
+              <p className="font-display text-[36px] leading-none tracking-[-0.03em] text-[var(--color-on-surface)]">
+                <SlidingCounter value={value} />
+              </p>
+
+              <Icon
+                name="arrow-up-right"
+                size={15}
+                className="shrink-0 text-[var(--color-outline)] opacity-0 transition-[opacity,transform,color] duration-[var(--motion-fast)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)] group-hover:opacity-100"
+              />
+            </div>
+
+            <p className="mt-2.5 font-body text-[12px] leading-5 text-[var(--color-on-surface-variant)]">
+              {description}
+            </p>
+          </div>
+        </Card>
+      </Link>
     </EditorialFadeIn>
   );
 }
@@ -197,45 +235,53 @@ export default function Dashboard() {
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <MetricCard
+          index="01"
           label="Total Stories"
           value={posts.length}
           description="Entries in your CMS"
-          icon="posts"
+          to="/posts"
           delay={0}
         />
         <MetricCard
+          index="02"
           label="Published"
           value={publishedCount}
           description="Live in the Journal"
-          icon="book-open"
+          to="/posts?status=published"
+          accentTone="live"
           delay={0.05}
         />
         <MetricCard
+          index="03"
           label="Drafts"
           value={draftCount}
           description="Works in progress"
-          icon="pencil"
+          to="/posts?status=draft"
+          accentTone="warm"
           delay={0.1}
         />
         <MetricCard
+          index="04"
           label="In Review"
           value={reviewCount}
           description="Awaiting editorial sign-off"
-          icon="clock"
+          to="/posts?status=review"
+          accentTone="warm"
           delay={0.15}
         />
       </section>
 
       {/* Main Studio Grid: Reader Engagement + Writing Desk */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]">
-        <EditorialFadeIn delay={0.1} className="min-w-0">
+        <EditorialFadeIn delay={0.1} className="h-full min-w-0">
           <ReaderActivity />
         </EditorialFadeIn>
 
-        <EditorialFadeIn delay={0.14} className="min-w-0">
+        <EditorialFadeIn delay={0.14} className="h-full min-w-0">
           <div className="flex h-full flex-col gap-6">
-            <Card>
-              <CardHeader>
+            <EditorialHoverCard className="shrink-0">
+              <Card>
+                <CardHeader>
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
                   Editorial Queue
                 </p>
@@ -244,7 +290,7 @@ export default function Dashboard() {
                 </h2>
               </CardHeader>
 
-              <div className="p-4 sm:p-6">
+              <div className="p-5 sm:p-6">
                 {attentionCount > 0 ? (
                   <>
                     <div className="flex items-start gap-4">
@@ -309,7 +355,8 @@ export default function Dashboard() {
                   </div>
                 )}
               </div>
-            </Card>
+              </Card>
+            </EditorialHoverCard>
 
             <RecentActivity posts={posts} />
           </div>
@@ -319,8 +366,9 @@ export default function Dashboard() {
       {/* Bottom Row: Publication Table + Published Highlights */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <EditorialFadeIn delay={0.18} className="min-w-0">
-          <Card className="h-full">
-            <CardHeader className="flex items-center justify-between gap-3">
+          <EditorialHoverCard className="h-full">
+            <Card className="h-full">
+              <CardHeader className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
                   Content Pipeline
@@ -383,13 +431,13 @@ export default function Dashboard() {
                 {recentPosts.map((post) => (
                   <div
                     key={post.id}
-                    className="group flex flex-col items-start gap-2.5 px-4 py-3.5 transition-colors hover:bg-[var(--color-surface-container-low)] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6"
+                    className="group/row flex flex-col items-start gap-2.5 px-4 py-3.5 transition-transform duration-200 ease-[var(--ease-standard)] hover:translate-x-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6"
                   >
                     <Link
                       to={`/posts/${post.id}`}
                       className="w-full min-w-0 sm:flex-1"
                     >
-                      <p className="truncate font-display text-[18px] leading-snug text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)]">
+                      <p className="truncate font-display text-[18px] leading-snug text-[var(--color-on-surface)] transition-colors group-hover/row:text-[var(--color-primary)]">
                         {post.title || "Untitled story"}
                       </p>
                       <p className="mt-0.5 truncate font-mono text-[10px] text-[var(--color-on-surface-variant)]">
@@ -412,7 +460,8 @@ export default function Dashboard() {
                 ))}
               </div>
             )}
-          </Card>
+            </Card>
+          </EditorialHoverCard>
         </EditorialFadeIn>
 
         <EditorialFadeIn delay={0.22} className="min-w-0">

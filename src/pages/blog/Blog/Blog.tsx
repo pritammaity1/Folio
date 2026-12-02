@@ -17,7 +17,7 @@ import type { Post } from "../../../types/post";
 
 function BlogSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[var(--canvas-width)] px-5 pb-16 pt-10 sm:px-8 lg:px-10 lg:pb-24 lg:pt-14">
+    <div className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-10 sm:px-8 lg:px-12 lg:pb-24 lg:pt-14">
       <Skeleton className="h-3 w-28" />
       <Skeleton className="mt-4 h-12 w-full max-w-2xl" />
       <Skeleton className="mt-4 h-5 w-full max-w-xl" />
@@ -225,7 +225,7 @@ function Blog() {
     <main className="bg-[var(--color-background)] text-[var(--color-on-surface)]">
       {/* Masthead */}
       <section className="border-b border-[var(--color-outline-variant)]">
-        <div className="mx-auto w-full max-w-[var(--canvas-width)] px-5 pb-10 pt-10 sm:px-8 lg:px-10 lg:pb-12 lg:pt-14">
+        <div className="mx-auto w-full max-w-[1440px] px-4 pb-10 pt-10 sm:px-8 lg:px-12 lg:pb-12 lg:pt-14">
           <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
               <div className="flex items-center gap-2.5">
@@ -289,7 +289,7 @@ function Blog() {
 
               <span className="font-mono text-[11px] text-[var(--color-on-surface-variant)]">
                 {filteredPosts.length}{" "}
-                {filteredPosts.length === 1 ? "issue" : "issues"}
+                {filteredPosts.length === 1 ? "story" : "stories"}
               </span>
             </div>
           )}
@@ -297,7 +297,7 @@ function Blog() {
       </section>
 
       {error ? (
-        <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-16 sm:px-8 lg:px-10">
+        <section className="mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-8 lg:px-12">
           <EmptyState
             icon="triangle-alert"
             eyebrow="Unable to load"
@@ -306,7 +306,7 @@ function Blog() {
           />
         </section>
       ) : filteredPosts.length === 0 ? (
-        <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-16 sm:px-8 lg:px-10">
+        <section className="mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-8 lg:px-12">
           <EmptyState
             icon="book-open"
             eyebrow={posts.length === 0 ? "The journal is quiet" : "No matches"}
@@ -340,7 +340,7 @@ function Blog() {
           />
         </section>
       ) : (
-        <section className="mx-auto w-full max-w-[var(--canvas-width)] px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
+        <section className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-12 lg:py-14">
           {/* Lead Featured Story */}
           {leadPost && (
             <EditorialFadeIn className="min-w-0">

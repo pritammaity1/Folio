@@ -169,11 +169,17 @@ async function updateMediaReferences(
     }
   >();
 
+  const addedSet = new Set(addedMediaIds);
+
   for (let index = 0; index < mediaSnapshots.length; index += 1) {
+    const mediaId = affectedIds[index];
     const snapshot = mediaSnapshots[index];
 
     if (!snapshot.exists) {
-      throw new Error(`Media asset ${affectedIds[index]} does not exist.`);
+      if (addedSet.has(mediaId)) {
+        throw new Error(`Media asset ${mediaId} does not exist.`);
+      }
+      continue;
     }
 
     const data = snapshot.data();
@@ -183,9 +189,7 @@ async function updateMediaReferences(
       typeof data?.usageCount !== "number" ||
       (data.status !== "active" && data.status !== "deleting")
     ) {
-      throw new Error(
-        `Media asset ${affectedIds[index]} has invalid metadata.`,
-      );
+      throw new Error(`Media asset ${mediaId} has invalid metadata.`);
     }
 
     const publishedUsageCount =
@@ -198,7 +202,7 @@ async function updateMediaReferences(
         ? data.isPublic
         : publishedUsageCount > 0;
 
-    mediaById.set(affectedIds[index], {
+    mediaById.set(mediaId, {
       ref: mediaRefs[index],
       data: {
         uploadthingKey: data.uploadthingKey,
@@ -224,19 +228,11 @@ async function updateMediaReferences(
     }
   }
 
-  for (const mediaId of removedMediaIds) {
-    const media = mediaById.get(mediaId);
-
-    if (!media) {
-      throw new Error(`Media asset ${mediaId} could not be loaded.`);
-    }
-  }
-
   for (const mediaId of affectedIds) {
     const media = mediaById.get(mediaId);
 
     if (!media) {
-      throw new Error(`Media asset ${mediaId} could not be loaded.`);
+      continue;
     }
 
     const usageDelta = usageDeltas.get(mediaId) ?? 0;
@@ -551,10 +547,6 @@ export async function deletePost(postId: string) {
       categoryRef = firebaseAdminDb.collection("categories").doc(categoryId);
 
       categorySnapshot = await transaction.get(categoryRef);
-
-      if (!categorySnapshot.exists) {
-        throw new Error("The post's category no longer exists.");
-      }
     }
 
     const referencedMediaIds = normalizeMediaIds(coverMediaId, mediaIds);
@@ -567,7 +559,7 @@ export async function deletePost(postId: string) {
       false,
     );
 
-    if (categoryRef && categorySnapshot) {
+    if (categoryRef && categorySnapshot?.exists) {
       await updateCategoryPostCount(
         transaction,
         categoryRef,

@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
+import heroImageWhite from "../../../assets/images/hero_image_white.png";
 import homeHeroImage from "../../../assets/images/home_hero_image.png";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import Button from "../../../components/ui/Button";
 import { EditorialTextReveal } from "../../../components/motion/EditorialMotion";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { usePageExitTransition } from "../../../hooks/usePageExitTransition";
+import { useTheme } from "../../../hooks/useTheme";
 
 const principles = [
   {
@@ -27,7 +29,10 @@ const principles = [
 function HomeHero() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { resolvedTheme } = useTheme();
   const { isExiting, navigateWithTransition } = usePageExitTransition();
+  const heroImageSrc =
+    resolvedTheme === "dark" ? homeHeroImage : heroImageWhite;
 
   function handleStartWriting() {
     navigateWithTransition({
@@ -55,7 +60,7 @@ function HomeHero() {
     >
       {/* Full-bleed atmospheric desk photograph */}
       <img
-        src={homeHeroImage}
+        src={heroImageSrc}
         alt=""
         aria-hidden="true"
         fetchPriority="high"

@@ -67,17 +67,17 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
         "z-[var(--z-header)] w-full border-b transition-[background-color,backdrop-filter,box-shadow,border-color] duration-[var(--motion-normal)]",
         isHome ? "fixed left-0 top-0" : "sticky top-0",
         isTransparentTop
-          ? "border-[color-mix(in_srgb,var(--color-outline-variant)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-background)_62%,transparent)] backdrop-blur-md"
-          : "border-[var(--color-outline-variant)] bg-[color-mix(in_srgb,var(--color-background)_92%,transparent)] backdrop-blur-md shadow-[var(--shadow-xs)]",
+          ? "border-[color-mix(in_srgb,var(--color-outline-variant)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-background)_72%,transparent)] backdrop-blur-md"
+          : "border-[var(--color-outline-variant)] bg-[var(--color-background)] shadow-[var(--shadow-xs)]",
       )}
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12">
-        <div className="relative flex h-[70px] items-center justify-between gap-2 sm:gap-4">
+        <div className="relative flex h-[70px] items-center justify-between gap-2 sm:gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center">
           <button
             type="button"
             aria-label="Go to Folio home"
             onClick={() => handleNavigate("/")}
-            className="group flex shrink-0 items-center gap-2.5"
+            className="group flex shrink-0 items-center gap-2.5 lg:justify-self-start"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-[var(--shadow-xs)] transition-transform duration-[var(--motion-fast)] group-hover:-translate-y-0.5">
               <span className="font-display text-[17px] font-semibold leading-none">
@@ -92,7 +92,7 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
 
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-2 lg:flex lg:justify-self-center"
           >
             {navigationItems.map((item) => {
               const isActive =
@@ -106,7 +106,7 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
                   type="button"
                   onClick={() => handleNavigate(item.path)}
                   className={cn(
-                    "relative px-4 py-2 font-body text-[13px] font-medium transition-colors duration-[var(--motion-fast)]",
+                    "relative px-5 py-2 font-body text-[15px] font-medium transition-colors duration-[var(--motion-fast)]",
                     isActive
                       ? "text-[var(--color-on-surface)] font-semibold"
                       : "text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)]",
@@ -115,7 +115,7 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
                   {item.label}
                   {isActive && (
                     <span
-                      className="absolute bottom-0.5 left-1/2 h-[1.5px] w-5 -translate-x-1/2 rounded-full bg-[var(--color-primary)]"
+                      className="absolute bottom-0.5 left-1/2 h-[2px] w-6 -translate-x-1/2 rounded-full bg-[var(--color-primary)]"
                       aria-hidden="true"
                     />
                   )}
@@ -124,7 +124,7 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
             })}
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex">
+          <div className="hidden items-center gap-3 lg:flex lg:justify-self-end">
             {onOpenCommand && (
               <button
                 type="button"

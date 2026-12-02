@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { EditorialHoverCard } from "../../../components/motion/EditorialMotion";
 import Card, { CardHeader } from "../../../components/ui/Card";
 import EmptyState from "../../../components/ui/EmptyState";
 import Button from "../../../components/ui/Button";
@@ -16,7 +17,8 @@ export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
     .slice(0, 4);
 
   return (
-    <Card className="flex h-full flex-col">
+    <EditorialHoverCard className="h-full">
+      <Card className="flex h-full flex-col">
       <CardHeader className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-primary)]">
@@ -57,7 +59,7 @@ export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
           {publishedPosts.map((post, index) => (
             <div
               key={post.id}
-              className="group flex items-start justify-between gap-2.5 px-4 py-4 transition-colors hover:bg-[var(--color-surface-container-low)] sm:gap-4 sm:px-6"
+              className="group/row flex items-start justify-between gap-2.5 px-4 py-4 transition-transform duration-200 ease-[var(--ease-standard)] hover:translate-x-1 sm:gap-4 sm:px-6"
             >
               <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-3.5">
                 <span className="mt-1 shrink-0 font-mono text-[11px] font-semibold text-[var(--color-primary)]">
@@ -66,7 +68,7 @@ export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
                 <div className="min-w-0 flex-1">
                   <Link
                     to={`/stories/${post.id}`}
-                    className="block truncate font-display text-[17px] leading-snug tracking-[-0.015em] text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)] sm:text-[18px]"
+                    className="block truncate font-display text-[17px] leading-snug tracking-[-0.015em] text-[var(--color-on-surface)] transition-colors group-hover/row:text-[var(--color-primary)] sm:text-[18px]"
                   >
                     {post.title}
                   </Link>
@@ -99,7 +101,8 @@ export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
           ))}
         </div>
       )}
-    </Card>
+      </Card>
+    </EditorialHoverCard>
   );
 }
 
