@@ -5,6 +5,7 @@ import GuestRoute from "../components/routing/GuestRoute";
 import AppShell from "../components/layout/AppShell/AppShell";
 import PublicLayout from "../components/layout/PublicLayout/PublicLayout";
 import AuthSkeleton from "../features/auth/components/AuthSkeleton";
+import HomeSkeleton from "../features/home/components/HomeSkeleton";
 import {
   Blog,
   Dashboard,
@@ -26,7 +27,7 @@ export const routes: RouteObject[] = [
   {
     path: "/",
     element: (
-      <LazyPage>
+      <LazyPage fallback={<HomeSkeleton />}>
         <Home />
       </LazyPage>
     ),

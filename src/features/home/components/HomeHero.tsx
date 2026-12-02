@@ -1,8 +1,10 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import heroImageWhite from "../../../assets/images/hero_image_white.png";
 import homeHeroImage from "../../../assets/images/home_hero_image.png";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import Button from "../../../components/ui/Button";
+import Skeleton from "../../../components/ui/Skeleton";
 import { EditorialTextReveal } from "../../../components/motion/EditorialMotion";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { usePageExitTransition } from "../../../hooks/usePageExitTransition";
@@ -33,6 +35,16 @@ function HomeHero() {
   const { isExiting, navigateWithTransition } = usePageExitTransition();
   const heroImageSrc =
     resolvedTheme === "dark" ? homeHeroImage : heroImageWhite;
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const isHeroImageLoaded = loadedSrc === heroImageSrc;
+
+  useEffect(() => {
+    const img = heroImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoadedSrc(heroImageSrc);
+    }
+  }, [heroImageSrc]);
 
   function handleStartWriting() {
     navigateWithTransition({
@@ -58,16 +70,23 @@ function HomeHero() {
         isExiting ? "scale-[1.008] opacity-0" : "scale-100 opacity-100",
       ].join(" ")}
     >
-      {/* Full-bleed atmospheric desk photograph */}
+      {/* Full-bleed atmospheric desk photograph + loading skeleton */}
+      {!isHeroImageLoaded && (
+        <Skeleton className="pointer-events-none absolute inset-0 h-full w-full rounded-none opacity-65" />
+      )}
       <img
+        ref={heroImgRef}
         src={heroImageSrc}
         alt=""
         aria-hidden="true"
         fetchPriority="high"
         decoding="async"
+        onLoad={() => setLoadedSrc(heroImageSrc)}
+        onError={() => setLoadedSrc(heroImageSrc)}
         className={[
           "pointer-events-none absolute inset-0 h-full w-full object-cover object-center lg:object-[62%_center]",
-          "transition-[transform,filter] duration-[500ms] ease-[var(--ease-standard)]",
+          "transition-[transform,filter,opacity] duration-[500ms] ease-[var(--ease-standard)]",
+          isHeroImageLoaded ? "opacity-100" : "opacity-0",
           isExiting
             ? "scale-[1.025] brightness-[1.04]"
             : "scale-100 brightness-100",
