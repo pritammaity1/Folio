@@ -295,9 +295,7 @@ npm run dev
 3. Push to branch (`git push origin feature/your-feature`)
 4. Open a Pull Request
 
-## 📄 License
 
-This project is licensed under the MIT License. See LICENSE file for details.
 
 ## 🤝 Support
 
