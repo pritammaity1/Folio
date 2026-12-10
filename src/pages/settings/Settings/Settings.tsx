@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { updateProfile, signOut } from "firebase/auth";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { toast } from "react-toastify";
 
 import Button from "../../../components/ui/Button";
@@ -13,6 +13,7 @@ import ThemeToggle from "../../../components/ui/ThemeToggle";
 import { AnimatedPillTabs } from "../../../components/motion/EditorialMotion";
 import { auth, sendPasswordReset } from "../../../services/firebase/auth";
 import { db } from "../../../services/firebase/firestore";
+import { updateUserName } from "../../../services/firebase/user";
 import { getInitials } from "../../../utils/format";
 
 type UserRole = "admin" | "editor" | "author";
@@ -117,11 +118,10 @@ export default function Settings() {
 
     setSaving(true);
     try {
-      await updateProfile(user, { displayName: trimmedName });
-      await updateDoc(doc(db, "users", user.uid), { name: trimmedName });
-      await updateDoc(doc(db, "publicAuthors", user.uid), {
-        name: trimmedName,
-      });
+      await Promise.all([
+        updateProfile(user, { displayName: trimmedName }),
+        updateUserName(user, trimmedName),
+      ]);
 
       setDisplayName(trimmedName);
       toast.success("Profile updated successfully.");

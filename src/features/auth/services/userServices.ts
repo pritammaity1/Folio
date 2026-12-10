@@ -1,4 +1,4 @@
-import type { User as FirebaseUser } from "firebase/auth";
+import { updateProfile, type User as FirebaseUser } from "firebase/auth";
 
 import {
   ensureUserProfile as ensureFirebaseUserProfile,
@@ -27,7 +27,10 @@ async function ensureFirebaseUserProfileWithName(
   await ensureFirebaseUserProfile(firebaseUser);
 
   if (firebaseUser.displayName?.trim() !== name) {
-    await updateFirebaseUserName(firebaseUser, name);
+    await Promise.all([
+      updateProfile(firebaseUser, { displayName: name }),
+      updateFirebaseUserName(firebaseUser, name),
+    ]);
   }
 }
 

@@ -21,6 +21,7 @@ interface PostInput {
   coverMediaId: string | null;
   mediaIds: string[];
   authorId: string;
+  authorName?: string;
   categoryId: string | null;
   tags: string[];
   status: PostStatus;
@@ -34,6 +35,7 @@ interface UpdatePostInput {
   content?: string;
   coverMediaId?: string | null;
   mediaIds?: string[];
+  authorName?: string;
   categoryId?: string | null;
   tags?: string[];
   status?: PostStatus;
@@ -325,6 +327,7 @@ export async function createPost(input: PostInput) {
       coverMediaId: input.coverMediaId,
       mediaIds: input.mediaIds,
       authorId: input.authorId,
+      ...(input.authorName ? { authorName: input.authorName } : {}),
       categoryId: input.categoryId,
       tags: input.tags,
       status: input.status,
@@ -484,6 +487,10 @@ export async function updatePost(postId: string, input: UpdatePostInput) {
 
     if (input.mediaIds !== undefined) {
       updateData.mediaIds = input.mediaIds;
+    }
+
+    if (input.authorName !== undefined) {
+      updateData.authorName = input.authorName;
     }
 
     if (input.categoryId !== undefined) {

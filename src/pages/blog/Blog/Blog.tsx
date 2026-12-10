@@ -192,7 +192,7 @@ function Blog() {
         post.title,
         post.excerpt,
         post.tags.join(" "),
-        authorNames[post.authorId] ?? "",
+        authorNames[post.authorId] ?? post.authorName ?? "",
       ]
         .join(" ")
         .toLowerCase();
@@ -406,7 +406,8 @@ function Blog() {
                   <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-outline-variant)] pt-5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
-                        {authorNames[leadPost.authorId] ?? "Author"}
+                        {authorNames[leadPost.authorId] ??
+                          (leadPost.authorName?.trim() || "Author")}
                       </p>
                       <p className="mt-0.5 font-mono text-[10px] text-[var(--color-on-surface-variant)]">
                         {formatDate(leadPost.publishedAt ?? leadPost.createdAt)}
@@ -496,7 +497,8 @@ function Blog() {
                         <div className="flex items-center justify-between gap-3 border-t border-[var(--color-outline-variant)] px-5 py-4 sm:px-6">
                           <div className="min-w-0">
                             <p className="truncate font-body text-[12px] font-medium text-[var(--color-on-surface)]">
-                              {authorNames[post.authorId] ?? "Author"}
+                              {authorNames[post.authorId] ??
+                                (post.authorName?.trim() || "Author")}
                             </p>
                             <p className="font-mono text-[10px] text-[var(--color-on-surface-variant)]">
                               {formatDate(post.publishedAt ?? post.createdAt)}
@@ -558,8 +560,9 @@ function Blog() {
                           {post.title}
                         </span>
                         <span className="mt-1.5 block font-mono text-[10px] text-[var(--color-on-surface-variant)]">
-                          {authorNames[post.authorId] ?? "Author"} ·{" "}
-                          {getReadingTime(post.content)}m
+                          {authorNames[post.authorId] ??
+                            (post.authorName?.trim() || "Author")}{" "}
+                          · {getReadingTime(post.content)}m
                         </span>
                       </span>
                       <Icon

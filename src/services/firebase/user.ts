@@ -20,9 +20,17 @@ export async function ensureUserProfile(firebaseUser: FirebaseUser) {
   const userRef = doc(db, "users", firebaseUser.uid);
   const publicAuthorRef = doc(db, "publicAuthors", firebaseUser.uid);
 
-  const userSnapshot = await getDoc(userRef);
+  const [userSnapshot, publicAuthorSnapshot] = await Promise.all([
+    getDoc(userRef),
+    getDoc(publicAuthorRef),
+  ]);
 
   const existingProfile = userSnapshot.exists() ? userSnapshot.data() : null;
+  const existingPublicName = publicAuthorSnapshot.exists()
+    ? typeof publicAuthorSnapshot.data()?.name === "string"
+      ? publicAuthorSnapshot.data()?.name.trim()
+      : null
+    : null;
 
   const existingName =
     typeof existingProfile?.name === "string" && existingProfile.name.trim()
@@ -87,7 +95,7 @@ export async function ensureUserProfile(firebaseUser: FirebaseUser) {
     writes.push(setDoc(userRef, updates, { merge: true }));
   }
 
-  if (existingName !== authorName) {
+  if (!publicAuthorSnapshot.exists() || existingPublicName !== authorName) {
     writes.push(
       setDoc(
         publicAuthorRef,

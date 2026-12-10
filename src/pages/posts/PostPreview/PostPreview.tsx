@@ -141,6 +141,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
         }
 
         setPost(nextPost);
+        setAuthorName(nextPost.authorName?.trim() || "Editorial Author");
         setCoverImageUrl(null);
         setCoverLoaded(false);
         setCoverOrientation("landscape");

@@ -10,6 +10,7 @@ import type { PostStatus } from "../src/types/post";
 type AuthenticatedUser = {
   uid: string;
   role: "admin" | "editor" | "author";
+  name: string;
 };
 
 const validStatuses: PostStatus[] = [
@@ -44,16 +45,59 @@ async function authenticate(request: Request): Promise<AuthenticatedUser> {
     throw new Error("User profile not found.");
   }
 
-  const role = userSnapshot.data()?.role;
+  const userData = userSnapshot.data();
+  const role = userData?.role;
 
   if (role !== "admin" && role !== "editor" && role !== "author") {
     throw new Error("Invalid user role.");
   }
 
+  const profileName =
+    typeof userData?.name === "string" && userData.name.trim()
+      ? userData.name.trim()
+      : null;
+
+  const tokenName =
+    typeof decoded.name === "string" && decoded.name.trim()
+      ? decoded.name.trim()
+      : null;
+
+  const emailName =
+    typeof decoded.email === "string" && decoded.email.includes("@")
+      ? decoded.email.split("@")[0].trim()
+      : null;
+
   return {
     uid: decoded.uid,
     role,
+    name: profileName || tokenName || emailName || "Author",
   };
+}
+
+async function resolveAuthorName(
+  authorId: string,
+  authenticatedUser: AuthenticatedUser,
+): Promise<string> {
+  if (authorId === authenticatedUser.uid) {
+    return authenticatedUser.name;
+  }
+
+  const [publicAuthorSnapshot, userSnapshot] = await Promise.all([
+    firebaseAdminDb.collection("publicAuthors").doc(authorId).get(),
+    firebaseAdminDb.collection("users").doc(authorId).get(),
+  ]);
+
+  const publicName = publicAuthorSnapshot.data()?.name;
+  if (typeof publicName === "string" && publicName.trim()) {
+    return publicName.trim();
+  }
+
+  const userName = userSnapshot.data()?.name;
+  if (typeof userName === "string" && userName.trim()) {
+    return userName.trim();
+  }
+
+  return "Author";
 }
 
 function isValidStatus(value: unknown): value is PostStatus {
@@ -186,6 +230,12 @@ export default {
           );
         }
 
+        const resolvedAuthorId = canManageAnyPost(user.role)
+          ? requestedAuthorId
+          : user.uid;
+
+        const authorName = await resolveAuthorName(resolvedAuthorId, user);
+
         const postId = await createPost({
           title: title.trim(),
           slug: slug.trim(),
@@ -193,7 +243,8 @@ export default {
           content,
           coverMediaId,
           mediaIds,
-          authorId: canManageAnyPost(user.role) ? requestedAuthorId : user.uid,
+          authorId: resolvedAuthorId,
+          authorName,
           categoryId,
           tags,
           status,
@@ -376,6 +427,20 @@ export default {
           nextPublishedAt = null;
         }
 
+        const existingAuthorId =
+          typeof existing.authorId === "string" ? existing.authorId : user.uid;
+
+        const existingAuthorName =
+          typeof existing.authorName === "string" && existing.authorName.trim()
+            ? existing.authorName.trim()
+            : null;
+
+        const syncedAuthorName =
+          existingAuthorId === user.uid
+            ? user.name
+            : existingAuthorName ??
+              (await resolveAuthorName(existingAuthorId, user));
+
         await updatePost(postId, {
           title: typeof body.title === "string" ? body.title.trim() : undefined,
 
@@ -390,6 +455,8 @@ export default {
             body.coverMediaId !== undefined ? body.coverMediaId : undefined,
 
           mediaIds: body.mediaIds !== undefined ? body.mediaIds : undefined,
+
+          authorName: syncedAuthorName,
 
           categoryId:
             body.categoryId !== undefined ? body.categoryId : undefined,

@@ -16,6 +16,7 @@ export interface Post {
   coverMediaId: string | null;
   mediaIds: string[];
   authorId: string;
+  authorName?: string | null;
   categoryId: string | null;
   tags: string[];
   status: PostStatus;
