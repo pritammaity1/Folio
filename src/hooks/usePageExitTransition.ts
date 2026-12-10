@@ -9,7 +9,7 @@ export function usePageExitTransition() {
   const [isExiting, setIsExiting] = useState(false);
 
   const navigateWithTransition = useCallback(
-    ({ onNavigate, duration = 360 }: NavigateWithTransitionOptions) => {
+    ({ onNavigate, duration = 120 }: NavigateWithTransitionOptions) => {
       if (isExiting) {
         return;
       }

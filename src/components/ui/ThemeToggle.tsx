@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { Icon } from "./Icon/Icon";
 import { useTheme } from "../../hooks/useTheme";
 import { cn } from "../../lib/cn";
@@ -84,10 +83,9 @@ export function ThemeToggle({
             )}
           >
             {active && (
-              <motion.span
-                layoutId="folio-theme-pill"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                className="absolute inset-0 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)]"
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] transition-opacity duration-[var(--motion-fast)]"
               />
             )}
             <span className="relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap">

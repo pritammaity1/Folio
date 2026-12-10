@@ -9,7 +9,7 @@ import EmptyState from "../../../components/ui/EmptyState";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import PageHeader from "../../../components/ui/PageHeader";
 import Skeleton from "../../../components/ui/Skeleton";
-import { getMediaById } from "../../../services/firebase/media";
+import { getMediaByIds } from "../../../services/firebase/media";
 import { deletePost, getAllPosts } from "../../../services/firebase/posts";
 import { auth } from "../../../services/firebase/auth";
 import PostCard from "../../../features/posts/components/PostCard";
@@ -60,24 +60,23 @@ function Posts() {
 
         setPosts(allPosts);
 
-        const mediaEntries = await Promise.all(
-          allPosts.map(async (post) => {
-            if (!post.coverMediaId) return null;
-            try {
-              const media = await getMediaById(post.coverMediaId);
-              if (!media || media.status !== "active") return null;
-              return { id: post.coverMediaId, url: media.url };
-            } catch {
-              return null;
-            }
-          }),
-        );
+        const coverMediaIds = [
+          ...new Set(
+            allPosts
+              .map((post) => post.coverMediaId)
+              .filter((mediaId): mediaId is string => Boolean(mediaId)),
+          ),
+        ];
+
+        const mediaById = await getMediaByIds(coverMediaIds);
 
         if (!active) return;
 
         const nextMediaUrls: Record<string, string> = {};
-        mediaEntries.forEach((entry) => {
-          if (entry) nextMediaUrls[entry.id] = entry.url;
+        Object.values(mediaById).forEach((media) => {
+          if (media.status === "active" && media.url) {
+            nextMediaUrls[media.id] = media.url;
+          }
         });
         setMediaUrls(nextMediaUrls);
       } catch (loadError) {

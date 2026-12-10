@@ -9,7 +9,7 @@ import {
   AnimatedPillTabs,
   EditorialFadeIn,
 } from "../../../components/motion/EditorialMotion";
-import { getMediaById } from "../../../services/firebase/media";
+import { getMediaByIds } from "../../../services/firebase/media";
 import { getPublishedPosts } from "../../../services/firebase/posts";
 import { getUserName } from "../../../services/firebase/user";
 import { formatDate, getReadingTime } from "../../../utils/format";
@@ -95,24 +95,16 @@ function Blog() {
           ),
         ];
 
-        const [mediaEntries, authorEntries] = await Promise.all([
-          Promise.all(
-            publishedPosts.map(async (post) => {
-              if (!post.coverMediaId) {
-                return null;
-              }
-
-              try {
-                const media = await getMediaById(post.coverMediaId);
-                if (!media || media.status !== "active" || !media.url) {
-                  return null;
-                }
-                return { mediaId: post.coverMediaId, url: media.url };
-              } catch {
-                return null;
-              }
-            }),
+        const coverMediaIds = [
+          ...new Set(
+            publishedPosts
+              .map((post) => post.coverMediaId)
+              .filter((mediaId): mediaId is string => Boolean(mediaId)),
           ),
+        ];
+
+        const [mediaById, authorEntries] = await Promise.all([
+          getMediaByIds(coverMediaIds),
           Promise.all(
             authorIds.map(async (authorId) => {
               try {
@@ -130,9 +122,9 @@ function Blog() {
         }
 
         const nextMediaUrls: Record<string, string> = {};
-        mediaEntries.forEach((entry) => {
-          if (entry) {
-            nextMediaUrls[entry.mediaId] = entry.url;
+        Object.values(mediaById).forEach((media) => {
+          if (media.status === "active" && media.url) {
+            nextMediaUrls[media.id] = media.url;
           }
         });
 

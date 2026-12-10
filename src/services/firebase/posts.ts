@@ -3,11 +3,17 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   orderBy,
   query,
   where,
 } from "firebase/firestore";
 
+import {
+  cachedQuery,
+  invalidateCacheKey,
+  invalidateCachePrefix,
+} from "../../lib/queryCache";
 import { auth } from "./auth";
 import { db } from "./firestore";
 import type { Post, PostStatus } from "../../types/post";
@@ -103,58 +109,95 @@ export async function createPost(input: CreatePostInput) {
     postId: string;
   }>(response);
 
+  invalidateCachePrefix("posts:");
+  invalidateCachePrefix("media:");
+
   return body.postId;
 }
 
 export async function getPost(postId: string) {
-  const postRef = doc(postsCollection, postId);
-
-  const snapshot = await getDoc(postRef);
-
-  if (!snapshot.exists()) {
+  if (!postId.trim()) {
     return null;
   }
 
-  return {
-    id: snapshot.id,
-    ...snapshot.data(),
-  } as Post;
+  return cachedQuery(`post:${postId}`, async () => {
+    const postRef = doc(postsCollection, postId);
+    const snapshot = await getDoc(postRef);
+
+    if (!snapshot.exists()) {
+      return null;
+    }
+
+    return {
+      id: snapshot.id,
+      ...snapshot.data(),
+    } as Post;
+  });
 }
 
 export async function getPublishedPosts() {
-  const publishedPostsQuery = query(
-    postsCollection,
-    where("status", "==", "published"),
-    orderBy("publishedAt", "desc"),
-  );
+  return cachedQuery("posts:published", async () => {
+    const publishedPostsQuery = query(
+      postsCollection,
+      where("status", "==", "published"),
+      orderBy("publishedAt", "desc"),
+    );
 
-  const snapshot = await getDocs(publishedPostsQuery);
+    const snapshot = await getDocs(publishedPostsQuery);
 
-  return snapshot.docs.map(
-    (postSnapshot) =>
-      ({
-        id: postSnapshot.id,
-        ...postSnapshot.data(),
-      }) as Post,
-  );
+    return snapshot.docs.map(
+      (postSnapshot) =>
+        ({
+          id: postSnapshot.id,
+          ...postSnapshot.data(),
+        }) as Post,
+    );
+  });
+}
+
+export async function getRecentPublishedPosts(limitCount = 3) {
+  return cachedQuery(`posts:published:recent:${limitCount}`, async () => {
+    const recentPostsQuery = query(
+      postsCollection,
+      where("status", "==", "published"),
+      orderBy("publishedAt", "desc"),
+      limit(limitCount),
+    );
+
+    const snapshot = await getDocs(recentPostsQuery);
+
+    return snapshot.docs.map(
+      (postSnapshot) =>
+        ({
+          id: postSnapshot.id,
+          ...postSnapshot.data(),
+        }) as Post,
+    );
+  });
 }
 
 export async function getAllPosts(authorId: string) {
-  const allPostsQuery = query(
-    postsCollection,
-    where("authorId", "==", authorId),
-    orderBy("updatedAt", "desc"),
-  );
+  if (!authorId.trim()) {
+    return [];
+  }
 
-  const snapshot = await getDocs(allPostsQuery);
+  return cachedQuery(`posts:author:${authorId}`, async () => {
+    const allPostsQuery = query(
+      postsCollection,
+      where("authorId", "==", authorId),
+      orderBy("updatedAt", "desc"),
+    );
 
-  return snapshot.docs.map(
-    (postSnapshot) =>
-      ({
-        id: postSnapshot.id,
-        ...postSnapshot.data(),
-      }) as Post,
-  );
+    const snapshot = await getDocs(allPostsQuery);
+
+    return snapshot.docs.map(
+      (postSnapshot) =>
+        ({
+          id: postSnapshot.id,
+          ...postSnapshot.data(),
+        }) as Post,
+    );
+  });
 }
 
 export async function updatePost(postId: string, input: UpdatePostInput) {
@@ -190,6 +233,10 @@ export async function updatePost(postId: string, input: UpdatePostInput) {
   await parseApiResponse<{
     success: true;
   }>(response);
+
+  invalidateCacheKey(`post:${postId}`);
+  invalidateCachePrefix("posts:");
+  invalidateCachePrefix("media:");
 }
 
 export async function deletePost(postId: string) {
@@ -209,4 +256,8 @@ export async function deletePost(postId: string) {
   await parseApiResponse<{
     success: true;
   }>(response);
+
+  invalidateCacheKey(`post:${postId}`);
+  invalidateCachePrefix("posts:");
+  invalidateCachePrefix("media:");
 }

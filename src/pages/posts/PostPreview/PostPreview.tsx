@@ -14,7 +14,7 @@ import { getMediaById } from "../../../services/firebase/media";
 import {
   deletePost,
   getPost,
-  getPublishedPosts,
+  getRecentPublishedPosts,
 } from "../../../services/firebase/posts";
 import { getUserName } from "../../../services/firebase/user";
 import { formatDate, getReadingTime } from "../../../utils/format";
@@ -154,7 +154,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
             nextPost.authorId
               ? getUserName(nextPost.authorId)
               : Promise.resolve(null),
-            getPublishedPosts(),
+            getRecentPublishedPosts(3),
           ]);
 
         if (cancelled) return;

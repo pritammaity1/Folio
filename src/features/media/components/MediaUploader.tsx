@@ -3,6 +3,7 @@ import { Icon } from "../../../components/ui/Icon/Icon";
 import { auth } from "../../../services/firebase/auth";
 import { registerMedia } from "../../../services/api/media";
 import { useUploadThing } from "../../../services/uploadthing/client";
+import { optimizeImageForUpload } from "../../../utils/imageCompression";
 
 interface MediaUploaderProps {
   onUploaded?: () => void;
@@ -122,7 +123,8 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
         throw new Error("You must be signed in to upload media.");
       }
 
-      const uploadedFiles = await startUpload([selectedFile]);
+      const optimizedFile = await optimizeImageForUpload(selectedFile);
+      const uploadedFiles = await startUpload([optimizedFile]);
 
       const uploadedFile = uploadedFiles?.[0];
 
@@ -134,7 +136,7 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
         uploadthingKey: uploadedFile.key,
         url: uploadedFile.ufsUrl ?? uploadedFile.url,
         fileName: uploadedFile.name,
-        mimeType: uploadedFile.type,
+        mimeType: optimizedFile.type || uploadedFile.type,
         size: uploadedFile.size,
       });
 

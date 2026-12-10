@@ -20,6 +20,7 @@ import { createPost } from "../../../services/firebase/posts";
 import { registerMedia } from "../../../services/api/media";
 import { useUploadThing } from "../../../services/uploadthing/client";
 import { getDisplayName } from "../../../utils/format";
+import { optimizeImageForUpload } from "../../../utils/imageCompression";
 
 type EditorStatus = "draft" | "review" | "scheduled" | "published";
 type EditorMode = "write" | "split" | "preview";
@@ -104,7 +105,8 @@ function NewPost() {
 
     setUploadingCover(true);
     try {
-      const uploadedFiles = await startUpload([file]);
+      const optimizedFile = await optimizeImageForUpload(file);
+      const uploadedFiles = await startUpload([optimizedFile]);
       if (!uploadedFiles?.length) {
         throw new Error("The upload completed without returning a file.");
       }
@@ -119,7 +121,7 @@ function NewPost() {
         uploadthingKey: uploadedFile.key,
         url: previewUrl,
         fileName: uploadedFile.name,
-        mimeType: file.type,
+        mimeType: optimizedFile.type || uploadedFile.type,
         size: uploadedFile.size,
       });
 

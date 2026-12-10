@@ -1,3 +1,4 @@
+import { invalidateCacheKey, invalidateCachePrefix } from "../../lib/queryCache";
 import { auth } from "../firebase/auth";
 
 interface RegisterMediaInput {
@@ -34,6 +35,8 @@ export async function registerMedia(input: RegisterMediaInput) {
     );
   }
 
+  invalidateCachePrefix("media:");
+
   return body as {
     mediaId: string;
   };
@@ -66,6 +69,9 @@ export async function deleteMedia(mediaId: string) {
       typeof body.error === "string" ? body.error : "Failed to delete media.",
     );
   }
+
+  invalidateCacheKey(`media:id:${mediaId}`);
+  invalidateCachePrefix("media:");
 
   return body as {
     success: true;

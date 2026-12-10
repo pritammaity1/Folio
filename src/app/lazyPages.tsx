@@ -1,6 +1,18 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import RouteFallback from "./RouteFallback";
 
+export const PublicLayout = lazy(
+  () => import("../components/layout/PublicLayout/PublicLayout"),
+);
+export const AppShell = lazy(
+  () => import("../components/layout/AppShell/AppShell"),
+);
+export const GuestRoute = lazy(
+  () => import("../components/routing/GuestRoute"),
+);
+export const ProtectedRoute = lazy(
+  () => import("../components/routing/ProtectedRoute"),
+);
 export const Blog = lazy(() => import("../pages/blog/Blog/Blog"));
 export const SignUp = lazy(() => import("../pages/auth/Signup/SignUp"));
 export const Login = lazy(() => import("../pages/auth/Login/Login"));

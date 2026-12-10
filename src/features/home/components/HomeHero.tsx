@@ -9,7 +9,6 @@ import heroDark1920 from "../../../assets/images/home_hero_image-1920.webp";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import Button from "../../../components/ui/Button";
 import Skeleton from "../../../components/ui/Skeleton";
-import { EditorialTextReveal } from "../../../components/motion/EditorialMotion";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { usePageExitTransition } from "../../../hooks/usePageExitTransition";
 import { useTheme } from "../../../hooks/useTheme";
@@ -120,13 +119,16 @@ function HomeHero() {
     <section
       className={[
         "relative flex min-h-dvh w-full flex-col overflow-hidden",
-        "transition-[filter,transform,opacity] duration-[360ms] ease-[var(--ease-standard)]",
+        "transition-[filter,transform,opacity] duration-[120ms] ease-[var(--ease-standard)]",
         isExiting ? "scale-[1.008] opacity-0" : "scale-100 opacity-100",
       ].join(" ")}
     >
-      {/* Full-bleed atmospheric desk photograph + loading skeleton */}
+      {/* Subtle atmospheric backdrop while hero photo streams + progressive WebP photograph */}
       {!isHeroImageLoaded && (
-        <Skeleton className="pointer-events-none absolute inset-0 h-full w-full rounded-none opacity-65" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[var(--color-surface-container-low)]"
+        />
       )}
       <img
         ref={heroImgRef}
@@ -143,8 +145,7 @@ function HomeHero() {
         onError={() => setLoadedSrc(activeHero.src)}
         className={[
           "pointer-events-none absolute inset-0 h-full w-full object-cover object-center lg:object-[62%_center]",
-          "transition-[transform,filter,opacity] duration-[500ms] ease-[var(--ease-standard)]",
-          isHeroImageLoaded ? "opacity-100" : "opacity-0",
+          "transition-[transform,filter] duration-[320ms] ease-[var(--ease-standard)]",
           isExiting
             ? "scale-[1.025] brightness-[1.04]"
             : "scale-100 brightness-100",
@@ -166,12 +167,12 @@ function HomeHero() {
         className={[
           "relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between",
           "px-4 pb-6 pt-24 sm:px-8 sm:pb-9 sm:pt-28 lg:px-12 [@media(max-height:720px)]:lg:pb-6 [@media(max-height:720px)]:lg:pt-24",
-          "transition-[transform,opacity] duration-[360ms] ease-[var(--ease-standard)]",
+          "transition-[transform,opacity] duration-[120ms] ease-[var(--ease-standard)]",
           isExiting ? "-translate-x-4 opacity-0" : "translate-x-0 opacity-100",
         ].join(" ")}
       >
         <div className="my-auto w-full max-w-[680px]">
-          <div className="flex items-center gap-3 animate-[card-enter_500ms_var(--ease-standard)_both]">
+          <div className="flex items-center gap-3">
             <span
               className="h-px w-8 shrink-0 bg-[var(--color-primary)]"
               aria-hidden="true"
@@ -181,15 +182,12 @@ function HomeHero() {
             </p>
           </div>
 
-          <h1 className="mt-4 font-display text-[clamp(34px,9.5vw,46px)] leading-[1.04] tracking-[-0.035em] text-[var(--color-on-surface)] sm:mt-5 sm:text-[60px] sm:leading-[0.98] lg:text-[74px]">
-            <EditorialTextReveal text="Stories worth reading." />
+          <h1 className="mt-4 [text-wrap:balance] font-display text-[clamp(34px,9.5vw,46px)] leading-[1.04] tracking-[-0.035em] text-[var(--color-on-surface)] sm:mt-5 sm:text-[60px] sm:leading-[0.98] lg:text-[74px]">
+            Stories worth reading.
             <br />
-            <EditorialTextReveal
-              text="Ideas worth keeping."
-              delay={0.2}
-              italic
-              className="text-[var(--color-primary)]"
-            />
+            <span className="italic text-[var(--color-primary)]">
+              Ideas worth keeping.
+            </span>
           </h1>
 
           <p className="mt-5 max-w-[540px] font-body text-[15px] leading-7 text-[var(--color-on-surface-variant)] sm:mt-6 sm:text-[17px]">
@@ -197,7 +195,7 @@ function HomeHero() {
             publishing, and stories that deserve more than a passing glance.
           </p>
 
-          <div className="mt-7 flex flex-col items-stretch gap-3 animate-[card-enter_650ms_var(--ease-standard)_both] min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center sm:mt-9 sm:gap-5">
+          <div className="mt-7 flex flex-col items-stretch gap-3 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center sm:mt-9 sm:gap-5">
             <Button
               variant="primary"
               size="lg"
@@ -237,7 +235,7 @@ function HomeHero() {
         </div>
 
         {/* Bottom Editorial Footer Bar */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[color-mix(in_srgb,var(--color-outline-variant)_65%,transparent)] pt-4 animate-[card-enter_650ms_var(--ease-standard)_both] sm:mt-8 sm:pt-5">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[color-mix(in_srgb,var(--color-outline-variant)_65%,transparent)] pt-4 sm:mt-8 sm:pt-5">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 sm:gap-x-0">
             {principles.map((principle, index) => (
               <div key={principle.label} className="flex items-center py-0.5">
@@ -279,7 +277,7 @@ function HomeHero() {
 
       <div
         className={[
-          "pointer-events-none fixed inset-0 z-[var(--z-modal)] bg-[var(--color-background)] origin-left transition-transform duration-[360ms] ease-[var(--ease-standard)]",
+          "pointer-events-none fixed inset-0 z-[var(--z-modal)] bg-[var(--color-background)] origin-left transition-transform duration-[120ms] ease-[var(--ease-standard)]",
           isExiting ? "scale-x-100" : "scale-x-0",
         ].join(" ")}
         aria-hidden="true"

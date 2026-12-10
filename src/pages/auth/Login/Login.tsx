@@ -10,7 +10,7 @@ import {
   signInWithEmail,
   signInWithGoogle,
 } from "../../../services/firebase/auth";
-import login_image from "../../../assets/images/login_image.png";
+import login_image from "../../../assets/images/login_image.webp";
 
 function getLoginErrorMessage(error: unknown) {
   if (error instanceof FirebaseError) {

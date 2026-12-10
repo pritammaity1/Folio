@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { FirebaseError } from "firebase/app";
 import { useNavigate } from "react-router-dom";
-import signup_image from "../../../assets/images/signup_image.png";
+import signup_image from "../../../assets/images/signup_image.webp";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import Button from "../../../components/ui/Button";
 import AuthLayout from "../../../features/auth/components/AuthLayout";

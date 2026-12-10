@@ -23,6 +23,7 @@ import { getPost, updatePost } from "../../../services/firebase/posts";
 import { registerMedia } from "../../../services/api/media";
 import { useUploadThing } from "../../../services/uploadthing/client";
 import { formatDate, getDisplayName } from "../../../utils/format";
+import { optimizeImageForUpload } from "../../../utils/imageCompression";
 
 import type { Post, PostStatus } from "../../../types/post";
 
@@ -207,7 +208,8 @@ function EditPost() {
     setMessage("");
 
     try {
-      const uploadedFiles = await startUpload([file]);
+      const optimizedFile = await optimizeImageForUpload(file);
+      const uploadedFiles = await startUpload([optimizedFile]);
       if (!uploadedFiles?.length) {
         throw new Error("The upload completed without returning a file.");
       }
@@ -222,7 +224,7 @@ function EditPost() {
         uploadthingKey: uploadedFile.key,
         url: previewUrl,
         fileName: uploadedFile.name,
-        mimeType: file.type,
+        mimeType: optimizedFile.type || uploadedFile.type,
         size: uploadedFile.size,
       });
 
@@ -308,11 +310,21 @@ function EditPost() {
             : null,
       });
 
-      const refreshedPost = await getPost(id);
-      if (refreshedPost && refreshedPost.authorId === currentUser.uid) {
-        setPost(refreshedPost);
-        setStatus(refreshedPost.status);
-      }
+      setPost((current) =>
+        current
+          ? {
+              ...current,
+              title: title.trim(),
+              slug: slug.trim(),
+              excerpt: excerpt.trim(),
+              content,
+              coverMediaId,
+              tags,
+              status: nextStatus,
+            }
+          : current,
+      );
+      setStatus(nextStatus);
 
       setHasSaved(true);
 

@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { signOut } from "firebase/auth";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
-import { auth } from "../../../services/firebase/auth";
+import { signOutUser } from "../../../services/firebase/auth";
 import { Icon } from "../../ui/Icon/Icon";
 import Skeleton from "../../ui/Skeleton";
 import ThemeToggle from "../../ui/ThemeToggle";
 import Button from "../../ui/Button";
 import { cn } from "../../../lib/cn";
 import { getDisplayName, getInitials } from "../../../utils/format";
+
+const PublicUserMenu = lazy(() => import("./PublicUserMenu"));
 
 const navigationItems = [
   { label: "Home", path: "/" },
@@ -53,7 +53,7 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
 
   async function handleSignOut() {
     try {
-      await signOut(auth);
+      await signOutUser();
       navigate("/", { replace: true });
     } catch (error) {
       console.error("Failed to sign out.", error);
@@ -163,78 +163,15 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
                   Studio
                 </Button>
 
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger asChild>
-                    <button
-                      type="button"
-                      aria-label="Open profile menu"
-                      className="flex h-9 items-center gap-2 rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface)] py-1 pl-1 pr-2.5 shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--color-outline)]"
-                    >
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-primary)] font-body text-[10px] font-bold text-[var(--color-on-primary)]">
-                        {userInitial}
-                      </span>
-                      <span className="max-w-24 truncate font-body text-[12px] font-medium text-[var(--color-on-surface)]">
-                        {userName}
-                      </span>
-                      <Icon
-                        name="chevron-down"
-                        size={13}
-                        className="text-[var(--color-on-surface-variant)]"
-                      />
-                    </button>
-                  </DropdownMenu.Trigger>
-
-                  <DropdownMenu.Portal>
-                    <DropdownMenu.Content
-                      align="end"
-                      sideOffset={8}
-                      className="z-[var(--z-dropdown)] w-48 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)] animate-[fadeIn_140ms_ease-out]"
-                    >
-                      <div className="border-b border-[var(--color-outline-variant)] px-3 py-2">
-                        <p className="truncate font-body text-[12px] font-semibold text-[var(--color-on-surface)]">
-                          {userName}
-                        </p>
-                        <p className="mt-0.5 truncate font-body text-[10px] text-[var(--color-on-surface-variant)]">
-                          {user.email ?? ""}
-                        </p>
-                      </div>
-
-                      <DropdownMenu.Item
-                        onSelect={() => handleNavigate("/dashboard")}
-                        className="mt-1 flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
-                      >
-                        <Icon name="dashboard" size={14} />
-                        <span>Dashboard</span>
-                      </DropdownMenu.Item>
-
-                      <DropdownMenu.Item
-                        onSelect={() => handleNavigate("/posts/new")}
-                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
-                      >
-                        <Icon name="pencil" size={14} />
-                        <span>Write Story</span>
-                      </DropdownMenu.Item>
-
-                      <DropdownMenu.Item
-                        onSelect={() => handleNavigate("/settings")}
-                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
-                      >
-                        <Icon name="settings" size={14} />
-                        <span>Settings</span>
-                      </DropdownMenu.Item>
-
-                      <DropdownMenu.Separator className="my-1 h-px bg-[var(--color-outline-variant)]" />
-
-                      <DropdownMenu.Item
-                        onSelect={() => void handleSignOut()}
-                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-error)] outline-none hover:bg-[color-mix(in_srgb,var(--color-error)_8%,transparent)]"
-                      >
-                        <Icon name="logout" size={14} />
-                        <span>Log out</span>
-                      </DropdownMenu.Item>
-                    </DropdownMenu.Content>
-                  </DropdownMenu.Portal>
-                </DropdownMenu.Root>
+                <Suspense fallback={<Skeleton className="h-9 w-28 rounded-full" />}>
+                  <PublicUserMenu
+                    userName={userName}
+                    userEmail={user.email ?? ""}
+                    userInitial={userInitial}
+                    onNavigate={handleNavigate}
+                    onSignOut={handleSignOut}
+                  />
+                </Suspense>
               </div>
             ) : (
               <div className="flex items-center gap-2">

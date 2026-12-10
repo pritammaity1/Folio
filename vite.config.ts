@@ -133,4 +133,30 @@ function localApiPlugin(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), localApiPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) {
+            return undefined;
+          }
+          if (
+            id.includes("firebase/firestore") ||
+            id.includes("@firebase/firestore")
+          ) {
+            return "firebase-firestore";
+          }
+          if (
+            id.includes("firebase/auth") ||
+            id.includes("@firebase/auth") ||
+            id.includes("firebase/app") ||
+            id.includes("@firebase/app")
+          ) {
+            return "firebase-auth";
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 });

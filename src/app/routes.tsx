@@ -1,15 +1,12 @@
 import { Navigate, type RouteObject } from "react-router-dom";
 
-import ProtectedRoute from "../components/routing/ProtectedRoute";
-import GuestRoute from "../components/routing/GuestRoute";
-import AppShell from "../components/layout/AppShell/AppShell";
-import PublicLayout from "../components/layout/PublicLayout/PublicLayout";
-import AuthSkeleton from "../features/auth/components/AuthSkeleton";
 import Home from "../pages/public/Home/Home";
 import {
+  AppShell,
   Blog,
   Dashboard,
   EditPost,
+  GuestRoute,
   LazyPage,
   Login,
   MediaLibrary,
@@ -17,6 +14,8 @@ import {
   NotFound,
   PostPreview,
   Posts,
+  ProtectedRoute,
+  PublicLayout,
   Settings,
   SignUp,
   Unauthorized,
@@ -28,7 +27,11 @@ export const routes: RouteObject[] = [
     element: <Home />,
   },
   {
-    element: <PublicLayout />,
+    element: (
+      <LazyPage>
+        <PublicLayout />
+      </LazyPage>
+    ),
     children: [
       {
         path: "/blog",
@@ -49,12 +52,16 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    element: <GuestRoute />,
+    element: (
+      <LazyPage>
+        <GuestRoute />
+      </LazyPage>
+    ),
     children: [
       {
         path: "/login",
         element: (
-          <LazyPage fallback={<AuthSkeleton variant="login" />}>
+          <LazyPage>
             <Login />
           </LazyPage>
         ),
@@ -62,7 +69,7 @@ export const routes: RouteObject[] = [
       {
         path: "/signup",
         element: (
-          <LazyPage fallback={<AuthSkeleton variant="signup" />}>
+          <LazyPage>
             <SignUp />
           </LazyPage>
         ),
@@ -70,10 +77,18 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    element: <ProtectedRoute />,
+    element: (
+      <LazyPage>
+        <ProtectedRoute />
+      </LazyPage>
+    ),
     children: [
       {
-        element: <AppShell />,
+        element: (
+          <LazyPage>
+            <AppShell />
+          </LazyPage>
+        ),
         children: [
           {
             path: "/dashboard",

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import PublicHeader from "../PublicHeader/PublicHeader";
 import PublicFooter from "../PublicFooter/PublicFooter";
-import CommandPalette from "../../ui/CommandPalette";
+import DeferredCommandPalette from "../../ui/DeferredCommandPalette";
 import { cn } from "../../../lib/cn";
 
 export function PublicLayout() {
@@ -27,7 +27,10 @@ export function PublicLayout() {
 
       {!isStoryReader && <PublicFooter />}
 
-      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+      <DeferredCommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+      />
     </div>
   );
 }

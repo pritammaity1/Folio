@@ -3,7 +3,7 @@ import { Outlet } from "react-router-dom";
 import Sidebar from "../Sidebar/Sidebar";
 import Header from "../Header/Header";
 import MobileNavigation from "../MobileNavigation/MobileNavigation";
-import CommandPalette from "../../ui/CommandPalette";
+import DeferredCommandPalette from "../../ui/DeferredCommandPalette";
 
 export function AppShell() {
   const [commandOpen, setCommandOpen] = useState(false);
@@ -23,7 +23,10 @@ export function AppShell() {
       </div>
 
       <MobileNavigation />
-      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+      <DeferredCommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  documentId,
   getDoc,
   getDocs,
   orderBy,
@@ -8,6 +9,11 @@ import {
   where,
 } from "firebase/firestore";
 
+import {
+  cachedQuery,
+  getCachedValue,
+  setCachedValue,
+} from "../../lib/queryCache";
 import { auth } from "./auth";
 import { db } from "./firestore";
 
@@ -72,15 +78,76 @@ export async function getMediaById(mediaId: string) {
     return null;
   }
 
-  const mediaRef = doc(mediaCollection, mediaId);
+  return cachedQuery(`media:id:${mediaId}`, async () => {
+    const mediaRef = doc(mediaCollection, mediaId);
+    const snapshot = await getDoc(mediaRef);
 
-  const snapshot = await getDoc(mediaRef);
+    if (!snapshot.exists()) {
+      return null;
+    }
 
-  if (!snapshot.exists()) {
-    return null;
+    return parseMediaAsset(snapshot.id, snapshot.data());
+  });
+}
+
+const MAX_FIRESTORE_IN_IDS = 30;
+
+export async function getMediaByIds(
+  mediaIds: string[],
+): Promise<Record<string, MediaAsset>> {
+  const uniqueIds = Array.from(
+    new Set(mediaIds.map((id) => id.trim()).filter(Boolean)),
+  );
+
+  const result: Record<string, MediaAsset> = {};
+  const missingIds: string[] = [];
+
+  for (const id of uniqueIds) {
+    const cached = getCachedValue<MediaAsset | null>(`media:id:${id}`);
+    if (cached !== undefined) {
+      if (cached) {
+        result[id] = cached;
+      }
+    } else {
+      missingIds.push(id);
+    }
   }
 
-  return parseMediaAsset(snapshot.id, snapshot.data());
+  if (missingIds.length === 0) {
+    return result;
+  }
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < missingIds.length; i += MAX_FIRESTORE_IN_IDS) {
+    chunks.push(missingIds.slice(i, i + MAX_FIRESTORE_IN_IDS));
+  }
+
+  const snapshots = await Promise.all(
+    chunks.map((chunk) =>
+      getDocs(query(mediaCollection, where(documentId(), "in", chunk))),
+    ),
+  );
+
+  const fetchedIds = new Set<string>();
+
+  for (const snapshot of snapshots) {
+    for (const mediaSnapshot of snapshot.docs) {
+      const parsed = parseMediaAsset(mediaSnapshot.id, mediaSnapshot.data());
+      setCachedValue(`media:id:${mediaSnapshot.id}`, parsed);
+      fetchedIds.add(mediaSnapshot.id);
+      if (parsed) {
+        result[mediaSnapshot.id] = parsed;
+      }
+    }
+  }
+
+  for (const id of missingIds) {
+    if (!fetchedIds.has(id)) {
+      setCachedValue(`media:id:${id}`, null);
+    }
+  }
+
+  return result;
 }
 
 export async function getMediaAssets(
@@ -91,26 +158,32 @@ export async function getMediaAssets(
     return [];
   }
 
-  const mediaQuery = canManageAllMedia
-    ? query(
-        mediaCollection,
-        where("status", "==", "active"),
-        orderBy("createdAt", "desc"),
-      )
-    : query(
-        mediaCollection,
-        where("uploadedBy", "==", userId),
-        where("status", "==", "active"),
-        orderBy("createdAt", "desc"),
-      );
+  return cachedQuery(`media:list:${userId}:${canManageAllMedia}`, async () => {
+    const mediaQuery = canManageAllMedia
+      ? query(
+          mediaCollection,
+          where("status", "==", "active"),
+          orderBy("createdAt", "desc"),
+        )
+      : query(
+          mediaCollection,
+          where("uploadedBy", "==", userId),
+          where("status", "==", "active"),
+          orderBy("createdAt", "desc"),
+        );
 
-  const snapshot = await getDocs(mediaQuery);
+    const snapshot = await getDocs(mediaQuery);
 
-  return snapshot.docs
-    .map((mediaSnapshot) =>
-      parseMediaAsset(mediaSnapshot.id, mediaSnapshot.data()),
-    )
-    .filter((media): media is MediaAsset => media !== null);
+    return snapshot.docs
+      .map((mediaSnapshot) => {
+        const parsed = parseMediaAsset(mediaSnapshot.id, mediaSnapshot.data());
+        if (parsed) {
+          setCachedValue(`media:id:${mediaSnapshot.id}`, parsed);
+        }
+        return parsed;
+      })
+      .filter((media): media is MediaAsset => media !== null);
+  });
 }
 
 export async function getCurrentUserMedia() {

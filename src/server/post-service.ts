@@ -155,11 +155,8 @@ async function updateMediaReferences(
     firebaseAdminDb.collection("media").doc(mediaId),
   );
 
-  const mediaSnapshots = [];
-
-  for (const mediaRef of mediaRefs) {
-    mediaSnapshots.push(await transaction.get(mediaRef));
-  }
+  const mediaSnapshots =
+    mediaRefs.length > 0 ? await transaction.getAll(...mediaRefs) : [];
 
   const mediaById = new Map<
     string,

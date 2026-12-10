@@ -12,9 +12,15 @@ import {
 } from "firebase/auth";
 
 import { firebaseApp } from "./config";
-import { ensureUserProfile } from "./user";
 
 export const auth = getAuth(firebaseApp);
+
+async function syncUserProfile(
+  user: Parameters<typeof import("./user").ensureUserProfile>[0],
+) {
+  const { ensureUserProfile } = await import("./user");
+  await ensureUserProfile(user);
+}
 
 export const googleProvider = new GoogleAuthProvider();
 
@@ -28,7 +34,7 @@ export const configureAuthPersistence = async (rememberMe = true) => {
 export const signUpWithEmail = async (email: string, password: string) => {
   const result = await createUserWithEmailAndPassword(auth, email, password);
 
-  await ensureUserProfile(result.user);
+  await syncUserProfile(result.user);
 
   return result;
 };
@@ -36,7 +42,7 @@ export const signUpWithEmail = async (email: string, password: string) => {
 export const signInWithEmail = async (email: string, password: string) => {
   const result = await signInWithEmailAndPassword(auth, email, password);
 
-  await ensureUserProfile(result.user);
+  await syncUserProfile(result.user);
 
   return result;
 };
@@ -44,7 +50,7 @@ export const signInWithEmail = async (email: string, password: string) => {
 export const signInWithGoogle = async () => {
   const result = await signInWithPopup(auth, googleProvider);
 
-  await ensureUserProfile(result.user);
+  await syncUserProfile(result.user);
 
   return result;
 };
@@ -54,5 +60,7 @@ export const sendPasswordReset = async (email: string) => {
 };
 
 export const signOutUser = async () => {
+  const { clearQueryCache } = await import("../../lib/queryCache");
+  clearQueryCache();
   await signOut(auth);
 };

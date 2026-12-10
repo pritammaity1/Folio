@@ -1,6 +1,6 @@
 import { useState } from "react";
 import PublicHeader from "../../../components/layout/PublicHeader/PublicHeader";
-import CommandPalette from "../../../components/ui/CommandPalette";
+import DeferredCommandPalette from "../../../components/ui/DeferredCommandPalette";
 import HomeHero from "../../../features/home/components/HomeHero";
 
 function Home() {
@@ -14,7 +14,10 @@ function Home() {
         <HomeHero />
       </main>
 
-      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+      <DeferredCommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+      />
     </div>
   );
 }
