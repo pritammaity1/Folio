@@ -5,12 +5,11 @@ import GuestRoute from "../components/routing/GuestRoute";
 import AppShell from "../components/layout/AppShell/AppShell";
 import PublicLayout from "../components/layout/PublicLayout/PublicLayout";
 import AuthSkeleton from "../features/auth/components/AuthSkeleton";
-import HomeSkeleton from "../features/home/components/HomeSkeleton";
+import Home from "../pages/public/Home/Home";
 import {
   Blog,
   Dashboard,
   EditPost,
-  Home,
   LazyPage,
   Login,
   MediaLibrary,
@@ -26,11 +25,7 @@ import {
 export const routes: RouteObject[] = [
   {
     path: "/",
-    element: (
-      <LazyPage fallback={<HomeSkeleton />}>
-        <Home />
-      </LazyPage>
-    ),
+    element: <Home />,
   },
   {
     element: <PublicLayout />,

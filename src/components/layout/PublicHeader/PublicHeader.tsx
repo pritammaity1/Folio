@@ -5,6 +5,7 @@ import { signOut } from "firebase/auth";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { auth } from "../../../services/firebase/auth";
 import { Icon } from "../../ui/Icon/Icon";
+import Skeleton from "../../ui/Skeleton";
 import ThemeToggle from "../../ui/ThemeToggle";
 import Button from "../../ui/Button";
 import { cn } from "../../../lib/cn";
@@ -22,7 +23,7 @@ interface PublicHeaderProps {
 export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -147,7 +148,12 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
               aria-hidden="true"
             />
 
-            {user ? (
+            {authLoading ? (
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-9 w-20" />
+                <Skeleton className="h-9 w-28" />
+              </div>
+            ) : user ? (
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
@@ -313,7 +319,12 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
             </nav>
 
             <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[var(--color-outline-variant)] pt-3 min-[360px]:grid-cols-2">
-              {user ? (
+              {authLoading ? (
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-9 w-20" />
+                <Skeleton className="h-9 w-28" />
+              </div>
+            ) : user ? (
                 <>
                   <Button
                     variant="outline"

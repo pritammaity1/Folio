@@ -1,7 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import RouteFallback from "./RouteFallback";
 
-export const Home = lazy(() => import("../pages/public/Home/Home"));
 export const Blog = lazy(() => import("../pages/blog/Blog/Blog"));
 export const SignUp = lazy(() => import("../pages/auth/Signup/SignUp"));
 export const Login = lazy(() => import("../pages/auth/Login/Login"));

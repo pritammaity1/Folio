@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import heroImageWhite from "../../../assets/images/hero_image_white.png";
-import homeHeroImage from "../../../assets/images/home_hero_image.png";
+import heroWhite960 from "../../../assets/images/hero_image_white-960.webp";
+import heroWhite1440 from "../../../assets/images/hero_image_white-1440.webp";
+import heroWhite1920 from "../../../assets/images/hero_image_white-1920.webp";
+import heroDark960 from "../../../assets/images/home_hero_image-960.webp";
+import heroDark1440 from "../../../assets/images/home_hero_image-1440.webp";
+import heroDark1920 from "../../../assets/images/home_hero_image-1920.webp";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import Button from "../../../components/ui/Button";
 import Skeleton from "../../../components/ui/Skeleton";
@@ -9,6 +13,21 @@ import { EditorialTextReveal } from "../../../components/motion/EditorialMotion"
 import { useAuth } from "../../auth/hooks/useAuth";
 import { usePageExitTransition } from "../../../hooks/usePageExitTransition";
 import { useTheme } from "../../../hooks/useTheme";
+
+const heroMedia = {
+  dark: {
+    src: heroDark1920,
+    srcSet: `${heroDark960} 960w, ${heroDark1440} 1440w, ${heroDark1920} 1920w`,
+    width: 1920,
+    height: 1280,
+  },
+  light: {
+    src: heroWhite1920,
+    srcSet: `${heroWhite960} 960w, ${heroWhite1440} 1440w, ${heroWhite1920} 1920w`,
+    width: 1920,
+    height: 1255,
+  },
+} as const;
 
 const principles = [
   {
@@ -30,21 +49,56 @@ const principles = [
 
 function HomeHero() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { resolvedTheme } = useTheme();
   const { isExiting, navigateWithTransition } = usePageExitTransition();
-  const heroImageSrc =
-    resolvedTheme === "dark" ? homeHeroImage : heroImageWhite;
+  const activeHero = resolvedTheme === "dark" ? heroMedia.dark : heroMedia.light;
+  const alternateHero =
+    resolvedTheme === "dark" ? heroMedia.light : heroMedia.dark;
   const heroImgRef = useRef<HTMLImageElement | null>(null);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const isHeroImageLoaded = loadedSrc === heroImageSrc;
+  const isHeroImageLoaded = loadedSrc === activeHero.src;
 
   useEffect(() => {
     const img = heroImgRef.current;
     if (img && img.complete && img.naturalWidth > 0) {
-      setLoadedSrc(heroImageSrc);
+      setLoadedSrc(activeHero.src);
     }
-  }, [heroImageSrc]);
+  }, [activeHero.src]);
+
+  useEffect(() => {
+    if (!isHeroImageLoaded) return;
+    const navConnection = (
+      navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+    if (navConnection?.saveData) return;
+
+    const prefetchAlternate = () => {
+      const preloader = new Image();
+      preloader.decoding = "async";
+      preloader.srcset = alternateHero.srcSet;
+      preloader.sizes = "100vw";
+      preloader.src = alternateHero.src;
+    };
+
+    const idleApi = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number },
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof idleApi.requestIdleCallback === "function") {
+      const idleId = idleApi.requestIdleCallback(prefetchAlternate, {
+        timeout: 1500,
+      });
+      return () => idleApi.cancelIdleCallback?.(idleId);
+    }
+
+    const timerId = window.setTimeout(prefetchAlternate, 300);
+    return () => window.clearTimeout(timerId);
+  }, [isHeroImageLoaded, alternateHero]);
 
   function handleStartWriting() {
     navigateWithTransition({
@@ -76,13 +130,17 @@ function HomeHero() {
       )}
       <img
         ref={heroImgRef}
-        src={heroImageSrc}
+        src={activeHero.src}
+        srcSet={activeHero.srcSet}
+        sizes="100vw"
+        width={activeHero.width}
+        height={activeHero.height}
         alt=""
         aria-hidden="true"
         fetchPriority="high"
         decoding="async"
-        onLoad={() => setLoadedSrc(heroImageSrc)}
-        onError={() => setLoadedSrc(heroImageSrc)}
+        onLoad={() => setLoadedSrc(activeHero.src)}
+        onError={() => setLoadedSrc(activeHero.src)}
         className={[
           "pointer-events-none absolute inset-0 h-full w-full object-cover object-center lg:object-[62%_center]",
           "transition-[transform,filter,opacity] duration-[500ms] ease-[var(--ease-standard)]",
@@ -155,22 +213,26 @@ function HomeHero() {
               />
             </Button>
 
-            <button
-              type="button"
-              onClick={handleStartWriting}
-              disabled={isExiting}
-              className="group inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[color-mix(in_srgb,var(--color-surface)_72%,transparent)] px-5 font-body text-[13px] font-semibold text-[var(--color-on-surface)] backdrop-blur-sm transition-[border-color,background-color,color] duration-[var(--motion-fast)] hover:border-[var(--color-primary)] hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              <span className="editorial-underline-link">
-                {user ? "Open writing desk" : "Start writing"}
-              </span>
-              <span
-                aria-hidden="true"
-                className="text-[15px] transition-transform duration-[var(--motion-fast)] group-hover:translate-x-1"
+            {authLoading ? (
+              <Skeleton className="h-11 w-full min-[420px]:w-40" />
+            ) : (
+              <button
+                type="button"
+                onClick={handleStartWriting}
+                disabled={isExiting}
+                className="group inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[color-mix(in_srgb,var(--color-surface)_72%,transparent)] px-5 font-body text-[13px] font-semibold text-[var(--color-on-surface)] backdrop-blur-sm transition-[border-color,background-color,color] duration-[var(--motion-fast)] hover:border-[var(--color-primary)] hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-70"
               >
-                →
-              </span>
-            </button>
+                <span className="editorial-underline-link">
+                  {user ? "Open writing desk" : "Start writing"}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="text-[15px] transition-transform duration-[var(--motion-fast)] group-hover:translate-x-1"
+                >
+                  →
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
