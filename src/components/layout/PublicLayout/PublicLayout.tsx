@@ -17,9 +17,16 @@ export function PublicLayout() {
         isStoryReader ? "min-h-dvh lg:h-dvh lg:overflow-hidden" : "min-h-dvh",
       )}
     >
+      <a
+        href="#public-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-toast)] focus:rounded-[var(--radius-sm)] focus:bg-[var(--color-primary)] focus:px-3 focus:py-2 focus:font-body focus:text-[12px] focus:font-semibold focus:text-[var(--color-on-primary)]"
+      >
+        Skip to content
+      </a>
       <PublicHeader onOpenCommand={() => setCommandOpen(true)} />
 
       <div
+        id="public-main"
         className={cn("min-w-0 flex-1", isStoryReader && "flex min-h-0 flex-col")}
       >
         <Outlet />

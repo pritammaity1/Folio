@@ -1,19 +1,36 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { EditorialHoverCard } from "../../../components/motion/EditorialMotion";
 import Card, { CardHeader } from "../../../components/ui/Card";
 import EmptyState from "../../../components/ui/EmptyState";
 import Button from "../../../components/ui/Button";
 import { Icon } from "../../../components/ui/Icon/Icon";
-import { formatDate, getReadingTime } from "../../../utils/format";
+import Skeleton from "../../../components/ui/Skeleton";
+import {
+  formatDate,
+  getReadingTime,
+  getTimestampMillis,
+} from "../../../utils/format";
 import type { Post } from "../../../types/post";
 
 interface TopPerformingPostsProps {
   posts: Post[];
+  loading?: boolean;
+  error?: string | null;
 }
 
-export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
-  const publishedPosts = posts
+export function TopPerformingPosts({
+  posts,
+  loading = false,
+  error = null,
+}: TopPerformingPostsProps) {
+  const navigate = useNavigate();
+  const publishedPosts = [...posts]
     .filter((post) => post.status === "published")
+    .sort(
+      (a, b) =>
+        getTimestampMillis(b.publishedAt ?? b.createdAt) -
+        getTimestampMillis(a.publishedAt ?? a.createdAt),
+    )
     .slice(0, 4);
 
   return (
@@ -38,7 +55,25 @@ export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
         </Link>
       </CardHeader>
 
-      {publishedPosts.length === 0 ? (
+      {loading ? (
+        <div className="divide-y divide-[var(--color-outline-variant)]">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="space-y-2 px-4 py-4 sm:px-6">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-36" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div className="flex flex-1 items-center p-4 sm:p-5">
+          <EmptyState
+            className="w-full py-10"
+            icon="triangle-alert"
+            title="Unable to load highlights"
+            description={error}
+          />
+        </div>
+      ) : publishedPosts.length === 0 ? (
         <div className="flex flex-1 items-center p-4 sm:p-5">
           <EmptyState
             className="w-full py-10"
@@ -46,11 +81,13 @@ export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
             title="No published issues yet"
             description="Publish a story to feature it live in the Journal."
             action={
-              <Link to="/posts/new">
-                <Button variant="primary" size="sm">
-                  Publish first story
-                </Button>
-              </Link>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate("/posts/new")}
+              >
+                Publish first story
+              </Button>
             }
           />
         </div>
@@ -59,7 +96,7 @@ export function TopPerformingPosts({ posts }: TopPerformingPostsProps) {
           {publishedPosts.map((post, index) => (
             <div
               key={post.id}
-              className="group/row flex items-start justify-between gap-2.5 px-4 py-4 transition-transform duration-200 ease-[var(--ease-standard)] hover:translate-x-1 sm:gap-4 sm:px-6"
+              className="group/row flex items-start justify-between gap-2.5 px-4 py-4 transition-colors duration-200 hover:bg-[var(--color-surface-container-low)] sm:gap-4 sm:px-6"
             >
               <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-3.5">
                 <span className="mt-1 shrink-0 font-mono text-[11px] font-semibold text-[var(--color-primary)]">

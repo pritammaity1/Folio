@@ -111,7 +111,7 @@ function StoryDetailsPanel({
               "transition-[border-color,box-shadow]",
               "duration-[var(--motion-fast)]",
               "focus-within:border-[var(--color-primary)]",
-              "focus-within:shadow-[0_0_0_3px_rgba(154,65,17,0.06)]",
+              "focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-primary)_14%,transparent)]",
             ].join(" ")}
           >
             <div className="flex flex-wrap items-center gap-1.5">
@@ -136,10 +136,10 @@ function StoryDetailsPanel({
                     aria-label={`Remove ${tag} tag`}
                     title={`Remove ${tag} tag`}
                     className={[
-                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full sm:h-4 sm:w-4",
+                      "-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full sm:h-5 sm:w-5",
                       "text-[var(--color-on-surface-variant)]",
                       "transition-colors duration-[var(--motion-fast)]",
-                      "hover:text-[var(--color-primary)]",
+                      "hover:bg-[var(--color-surface)] hover:text-[var(--color-primary)]",
                       "disabled:pointer-events-none disabled:opacity-40",
                     ].join(" ")}
                   >
@@ -152,6 +152,7 @@ function StoryDetailsPanel({
                 type="text"
                 value={tagInput}
                 maxLength={30}
+                aria-label="Add tag"
                 disabled={disabled || tags.length >= 8}
                 onChange={(event) => setTagInput(event.target.value)}
                 onKeyDown={handleTagKeyDown}
@@ -164,7 +165,7 @@ function StoryDetailsPanel({
                   "font-body text-[11px]",
                   "text-[var(--color-on-surface)]",
                   "outline-none",
-                  "placeholder:text-[var(--color-outline)]",
+                  "placeholder:text-[var(--color-on-surface-variant)]/70",
                   "disabled:cursor-not-allowed disabled:opacity-50",
                 ].join(" ")}
               />

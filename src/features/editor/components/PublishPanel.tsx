@@ -5,6 +5,7 @@ import type { PostStatus } from "../../../types/post";
 
 interface PublishPanelProps {
   saving: boolean;
+  savingAction?: "draft" | "publish" | null;
   disabled?: boolean;
   status?: PostStatus;
   onStatusChange?: (status: PostStatus) => void;
@@ -14,12 +15,16 @@ interface PublishPanelProps {
 
 function PublishPanel({
   saving,
+  savingAction = null,
   disabled = false,
   status,
   onStatusChange,
   onSaveDraft,
   onPublish,
 }: PublishPanelProps) {
+  const isSavingDraft = saving && savingAction !== "publish";
+  const isPublishing = saving && savingAction !== "draft";
+
   return (
     <Card>
       <CardHeader>
@@ -45,6 +50,7 @@ function PublishPanel({
             >
               <option value="draft">Draft</option>
               <option value="review">In Review</option>
+              <option value="scheduled">Scheduled</option>
               <option value="published">Published</option>
               <option value="archived">Archived</option>
             </select>
@@ -55,25 +61,25 @@ function PublishPanel({
           <Button
             variant="outline"
             size="lg"
-            loading={saving}
+            loading={isSavingDraft}
             disabled={disabled || saving}
             onClick={onSaveDraft}
             className="w-full"
           >
             <Icon name="save" size={15} />
-            <span>{saving ? "Saving..." : "Save Draft"}</span>
+            <span>{isSavingDraft ? "Saving..." : "Save Draft"}</span>
           </Button>
 
           <Button
             variant="primary"
             size="lg"
-            loading={saving}
+            loading={isPublishing}
             disabled={disabled || saving}
             onClick={onPublish}
             className="w-full"
           >
             <Icon name="send" size={15} />
-            <span>{saving ? "Publishing..." : "Publish Story"}</span>
+            <span>{isPublishing ? "Publishing..." : "Publish Story"}</span>
           </Button>
         </div>
       </div>

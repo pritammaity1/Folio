@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import { auth } from "../../../services/firebase/auth";
 import { registerMedia } from "../../../services/api/media";
@@ -25,11 +25,39 @@ function formatFileSize(size: number) {
 
 export function MediaUploader({ onUploaded }: MediaUploaderProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dragDepthRef = useRef(0);
+  const previewUrlRef = useRef<string | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function setFilePreview(file: File | null) {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    const nextUrl = URL.createObjectURL(file);
+    previewUrlRef.current = nextUrl;
+    setPreviewUrl(nextUrl);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const { startUpload } = useUploadThing("imageUploader", {
     headers: async () => {
@@ -66,11 +94,13 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
 
     if (validationError) {
       setSelectedFile(null);
+      setFilePreview(null);
       setError(validationError);
       return;
     }
 
     setSelectedFile(file);
+    setFilePreview(file);
   }
 
   function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -85,18 +115,27 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
     event.target.value = "";
   }
 
+  function handleDragEnter(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setIsDragging(true);
+  }
+
   function handleDragOver(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
-    setIsDragging(true);
   }
 
   function handleDragLeave(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
-    setIsDragging(false);
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragging(false);
+    }
   }
 
   function handleDrop(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
+    dragDepthRef.current = 0;
     setIsDragging(false);
 
     const file = event.dataTransfer.files?.[0];
@@ -127,20 +166,22 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
       const uploadedFiles = await startUpload([optimizedFile]);
 
       const uploadedFile = uploadedFiles?.[0];
+      const mediaUrl = uploadedFile?.ufsUrl ?? uploadedFile?.url;
 
-      if (!uploadedFile) {
-        throw new Error("The upload did not return a file.");
+      if (!uploadedFile || !mediaUrl) {
+        throw new Error("The upload did not return a usable file URL.");
       }
 
       await registerMedia({
         uploadthingKey: uploadedFile.key,
-        url: uploadedFile.ufsUrl ?? uploadedFile.url,
+        url: mediaUrl,
         fileName: uploadedFile.name,
         mimeType: optimizedFile.type || uploadedFile.type,
         size: uploadedFile.size,
       });
 
       setSelectedFile(null);
+      setFilePreview(null);
       onUploaded?.();
     } catch (uploadError) {
       const message =
@@ -160,6 +201,7 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
     }
 
     setSelectedFile(null);
+    setFilePreview(null);
     setError(null);
   }
 
@@ -194,7 +236,8 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
 
       <div
         role="button"
-        tabIndex={0}
+        tabIndex={isUploading ? -1 : 0}
+        aria-disabled={isUploading}
         onClick={() => {
           if (!isUploading) {
             inputRef.current?.click();
@@ -209,6 +252,7 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
             }
           }
         }}
+        onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -298,16 +342,24 @@ export function MediaUploader({ onUploaded }: MediaUploaderProps) {
           ].join(" ")}
         >
           <div className="flex min-w-0 items-center gap-3">
-            <div
-              className={[
-                "flex h-10 w-10 shrink-0 items-center justify-center",
-                "rounded-[var(--radius-sm)]",
-                "bg-[var(--color-surface)]",
-                "text-[var(--color-primary)]",
-              ].join(" ")}
-            >
-              <Icon name="image" size={18} strokeWidth={1.7} />
-            </div>
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt={selectedFile.name}
+                className="h-11 w-14 shrink-0 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] object-cover"
+              />
+            ) : (
+              <div
+                className={[
+                  "flex h-10 w-10 shrink-0 items-center justify-center",
+                  "rounded-[var(--radius-sm)]",
+                  "bg-[var(--color-surface)]",
+                  "text-[var(--color-primary)]",
+                ].join(" ")}
+              >
+                <Icon name="image" size={18} strokeWidth={1.7} />
+              </div>
+            )}
 
             <div className="min-w-0">
               <p

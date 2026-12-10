@@ -13,11 +13,11 @@ const statusConfig: Record<
   draft: { label: "Draft", variant: "default" },
   review: { label: "In Review", variant: "primary" },
   scheduled: { label: "Scheduled", variant: "secondary" },
-  archived: { label: "Archived", variant: "default" },
+  archived: { label: "Archived", variant: "warning" },
 };
 
 function PostStatusBadge({ status }: PostStatusBadgeProps) {
-  const { label, variant } = statusConfig[status];
+  const { label, variant } = statusConfig[status] ?? statusConfig.draft;
   return (
     <Badge variant={variant} dot>
       {label}

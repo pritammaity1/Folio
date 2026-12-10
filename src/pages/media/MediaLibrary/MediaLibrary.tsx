@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "react-toastify";
 import ConfirmDialog from "../../../components/feedback/ConfirmDialog";
-import Toast, { type ToastVariant } from "../../../components/feedback/Toast";
 import Button from "../../../components/ui/Button";
 import Card from "../../../components/ui/Card";
 import EmptyState from "../../../components/ui/EmptyState";
@@ -18,6 +18,7 @@ import { MediaPreview } from "../../../features/media/components/MediaPreview";
 import { MediaUploader } from "../../../features/media/components/MediaUploader";
 import { getMediaAssets } from "../../../features/media/services/mediaServices";
 import { deleteMedia } from "../../../services/api/media";
+import { getTimestampMillis } from "../../../utils/format";
 import type { MediaAsset } from "../../../types/media";
 
 function MediaLibrary() {
@@ -34,18 +35,10 @@ function MediaLibrary() {
   const [error, setError] = useState<string | null>(null);
   const [isUploaderOpen, setIsUploaderOpen] = useState(false);
 
-  const [toast, setToast] = useState<{
-    open: boolean;
-    message: string;
-    variant: ToastVariant;
-  }>({
-    open: false,
-    message: "",
-    variant: "success",
-  });
-
-  const refreshMedia = useCallback(async () => {
-    setIsLoading(true);
+  const refreshMedia = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
@@ -58,7 +51,9 @@ function MediaLibrary() {
           : "Unable to load the media library.",
       );
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
@@ -108,8 +103,8 @@ function MediaLibrary() {
         return first.fileName.localeCompare(second.fileName);
       }
 
-      const firstTime = first.createdAt.toMillis();
-      const secondTime = second.createdAt.toMillis();
+      const firstTime = getTimestampMillis(first.createdAt);
+      const secondTime = getTimestampMillis(second.createdAt);
       return sort === "newest"
         ? secondTime - firstTime
         : firstTime - secondTime;
@@ -126,27 +121,15 @@ function MediaLibrary() {
     [media],
   );
 
-  const showToast = useCallback(
-    (message: string, variant: ToastVariant = "success") => {
-      setToast({ open: true, message, variant });
-    },
-    [],
-  );
-
-  const closeToast = useCallback(() => {
-    setToast((current) => ({ ...current, open: false }));
-  }, []);
-
   const handleUploaded = useCallback(async () => {
     setIsUploaderOpen(false);
-    await refreshMedia();
-    showToast("Media asset uploaded successfully.", "success");
-  }, [refreshMedia, showToast]);
+    await refreshMedia(true);
+    toast.success("Media asset uploaded successfully.");
+  }, [refreshMedia]);
 
   const handleDelete = useCallback(async () => {
     if (!deleteTarget) return;
 
-    setError(null);
     setIsDeleting(true);
 
     try {
@@ -158,19 +141,18 @@ function MediaLibrary() {
         current?.id === deleteTarget.id ? null : current,
       );
       setDeleteTarget(null);
-      showToast("Media asset deleted successfully.", "success");
+      toast.success("Media asset deleted successfully.");
     } catch (deleteError) {
       const message =
         deleteError instanceof Error
           ? deleteError.message
           : "Unable to delete the media asset.";
-      setError(message);
       setDeleteTarget(null);
-      showToast(message, "error");
+      toast.error(message);
     } finally {
       setIsDeleting(false);
     }
-  }, [deleteTarget, showToast]);
+  }, [deleteTarget]);
 
   if (isLoading) {
     return (
@@ -321,10 +303,7 @@ function MediaLibrary() {
         ) : (
           <MediaGrid
             media={filteredMedia}
-            onPreview={(asset) => {
-              setError(null);
-              setSelectedMedia(asset);
-            }}
+            onPreview={(asset) => setSelectedMedia(asset)}
           />
         )}
       </div>
@@ -350,13 +329,6 @@ function MediaLibrary() {
         onCancel={() => {
           if (!isDeleting) setDeleteTarget(null);
         }}
-      />
-
-      <Toast
-        open={toast.open}
-        message={toast.message}
-        variant={toast.variant}
-        onClose={closeToast}
       />
     </div>
   );

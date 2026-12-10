@@ -20,14 +20,17 @@ export function getReadingTime(wordCount: number): number {
   return Math.max(1, Math.ceil(wordCount / 200));
 }
 
-export function generateSlug(value: string): string {
+export function sanitizeSlugInput(value: string): string {
   return value
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .trim()
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/^-+/, "");
+}
+
+export function generateSlug(value: string): string {
+  return sanitizeSlugInput(value).replace(/-+$/g, "");
 }

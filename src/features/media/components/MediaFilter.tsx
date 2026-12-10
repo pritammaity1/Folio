@@ -35,7 +35,7 @@ export function MediaFilter({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Search media by file name..."
           aria-label="Search media"
-          className="h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] pl-10 pr-3 font-body text-[13px] text-[var(--color-on-surface)] shadow-[var(--shadow-xs)] outline-none placeholder:text-[var(--color-outline)] focus:border-[var(--color-primary)]"
+          className="h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] pl-10 pr-3 font-body text-[13px] text-[var(--color-on-surface)] shadow-[var(--shadow-xs)] outline-none placeholder:text-[var(--color-on-surface-variant)]/70 focus:border-[var(--color-primary)]"
         />
       </div>
 
@@ -50,7 +50,7 @@ export function MediaFilter({
           ]}
         />
 
-        <label className="relative flex h-10 items-center rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 shadow-[var(--shadow-xs)]">
+        <label className="relative flex h-10 items-center rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 shadow-[var(--shadow-xs)] focus-within:border-[var(--color-primary)]">
           <span className="mr-2 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-on-surface-variant)]">
             Sort
           </span>
@@ -60,7 +60,7 @@ export function MediaFilter({
               onSortChange(event.target.value as MediaSortOption)
             }
             aria-label="Sort media"
-            className="cursor-pointer appearance-none border-0 bg-transparent pr-5 font-body text-[12px] font-semibold text-[var(--color-on-surface)] outline-none"
+            className="cursor-pointer appearance-none border-0 bg-[var(--color-surface)] pr-5 font-body text-[12px] font-semibold text-[var(--color-on-surface)] outline-none"
           >
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>

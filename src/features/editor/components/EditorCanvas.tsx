@@ -66,12 +66,12 @@ function EditorCanvas({
             placeholder="Write your headline..."
             disabled={disabled}
             aria-label="Story headline"
-            className="w-full border-0 bg-transparent p-0 font-display text-[clamp(24px,5vw,56px)] font-medium leading-[1.06] tracking-[-0.04em] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)] disabled:cursor-not-allowed disabled:opacity-60 sm:leading-[1.03]"
+            className="w-full rounded-[var(--radius-sm)] border-0 bg-transparent p-0 font-display text-[clamp(24px,5vw,56px)] font-medium leading-[1.06] tracking-[-0.04em] text-[var(--color-on-surface)] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] placeholder:text-[var(--color-on-surface-variant)]/65 disabled:cursor-not-allowed disabled:opacity-60 sm:leading-[1.03]"
           />
         </section>
 
         <section className="mt-6">
-          <div className="flex items-center gap-3 border-y border-[var(--color-outline-variant)] py-3">
+          <div className="flex items-center gap-3 border-y border-[var(--color-outline-variant)] py-3 transition-colors focus-within:border-[var(--color-primary)]">
             <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-on-surface-variant)]">
               Slug
             </span>
@@ -85,7 +85,7 @@ function EditorCanvas({
               placeholder="story-slug"
               disabled={disabled}
               aria-label="Story slug"
-              className="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[12px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)] disabled:opacity-60"
+              className="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-[12px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]/65 disabled:opacity-60"
             />
           </div>
         </section>
@@ -99,7 +99,7 @@ function EditorCanvas({
             disabled={disabled}
             rows={2}
             aria-label="Story excerpt"
-            className="w-full resize-none border-0 bg-transparent p-0 font-display text-[16px] italic leading-[1.6] text-[var(--color-on-surface-variant)] outline-none placeholder:text-[var(--color-outline)] disabled:opacity-60 sm:text-[19px]"
+            className="w-full resize-none rounded-[var(--radius-sm)] border-0 bg-transparent p-0 font-display text-[16px] italic leading-[1.6] text-[var(--color-on-surface-variant)] outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] placeholder:text-[var(--color-on-surface-variant)]/65 disabled:opacity-60 sm:text-[19px]"
           />
           <div className="mt-1.5 flex justify-end">
             <span className="font-mono text-[10px] tabular-nums text-[var(--color-on-surface-variant)]">

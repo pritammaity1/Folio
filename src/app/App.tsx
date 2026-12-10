@@ -12,23 +12,10 @@ function App() {
   const [mountToasts, setMountToasts] = useState(false);
 
   useEffect(() => {
-    const idleApi = window as Window & {
-      requestIdleCallback?: (
-        callback: () => void,
-        options?: { timeout: number },
-      ) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    if (typeof idleApi.requestIdleCallback === "function") {
-      const idleId = idleApi.requestIdleCallback(() => setMountToasts(true), {
-        timeout: 1200,
-      });
-      return () => idleApi.cancelIdleCallback?.(idleId);
-    }
-
-    const timerId = window.setTimeout(() => setMountToasts(true), 400);
-    return () => window.clearTimeout(timerId);
+    const frameId = window.requestAnimationFrame(() => {
+      setMountToasts(true);
+    });
+    return () => window.cancelAnimationFrame(frameId);
   }, []);
 
   return (

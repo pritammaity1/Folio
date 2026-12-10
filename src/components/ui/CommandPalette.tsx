@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Command } from "cmdk";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useNavigate } from "react-router-dom";
@@ -30,18 +30,6 @@ export function CommandPalette({
   const navigate = useNavigate();
   const { user } = useAuth();
   const { resolvedTheme, toggleTheme } = useTheme();
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setOpen(!open);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, setOpen]);
 
   function runAndClose(callback: () => void) {
     setOpen(false);
@@ -152,7 +140,7 @@ export function CommandPalette({
               <Command.Input
                 autoFocus
                 placeholder="Jump to a page, action, or theme..."
-                className="min-w-0 flex-1 border-0 bg-transparent font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)]"
+                className="min-w-0 flex-1 border-0 bg-transparent font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]/75"
               />
               <kbd className="hidden rounded border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--color-on-surface-variant)] sm:inline-block">
                 ESC

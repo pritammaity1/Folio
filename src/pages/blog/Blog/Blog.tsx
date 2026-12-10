@@ -59,6 +59,7 @@ function Blog() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedTag, setSelectedTag] = useState<string>("all");
+  const [retryTick, setRetryTick] = useState(0);
 
   const search = searchParams.get("q") ?? "";
 
@@ -72,18 +73,19 @@ function Blog() {
     setSearchParams(nextParams, { replace: true });
   }
 
+  function handleRetry() {
+    setLoading(true);
+    setError(null);
+    setRetryTick((n) => n + 1);
+  }
+
   useEffect(() => {
     let active = true;
 
-    async function loadPosts() {
+    async function fetchPublished() {
       try {
-        setLoading(true);
-        setError(null);
-
         const publishedPosts = await getPublishedPosts();
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
         setPosts(publishedPosts);
 
@@ -117,9 +119,7 @@ function Blog() {
           ),
         ]);
 
-        if (!active) {
-          return;
-        }
+        if (!active) return;
 
         const nextMediaUrls: Record<string, string> = {};
         Object.values(mediaById).forEach((media) => {
@@ -149,11 +149,11 @@ function Blog() {
       }
     }
 
-    void loadPosts();
+    void fetchPublished();
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryTick]);
 
   const topTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -252,7 +252,7 @@ function Blog() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search stories, tags, or authors..."
                 aria-label="Search stories"
-                className="ml-2.5 min-w-0 flex-1 border-0 bg-transparent font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)]"
+                className="ml-2.5 min-w-0 flex-1 border-0 bg-transparent font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]/75"
               />
               {search && (
                 <button
@@ -295,6 +295,11 @@ function Blog() {
             eyebrow="Unable to load"
             title="The journal is taking a moment."
             description={error}
+            action={
+              <Button variant="outline" onClick={handleRetry}>
+                Try again
+              </Button>
+            }
           />
         </section>
       ) : filteredPosts.length === 0 ? (
@@ -314,9 +319,12 @@ function Blog() {
             }
             action={
               posts.length === 0 ? (
-                <Link to="/posts/new">
-                  <Button variant="primary">Write the first story</Button>
-                </Link>
+                <Button
+                  variant="primary"
+                  onClick={() => navigate("/posts/new")}
+                >
+                  Write the first story
+                </Button>
               ) : (
                 <Button
                   variant="outline"
@@ -337,9 +345,9 @@ function Blog() {
           {leadPost && (
             <EditorialFadeIn className="min-w-0">
               <article className="group grid gap-8 border-b border-[var(--color-outline-variant)] pb-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
-                <button
-                  type="button"
-                  onClick={() => navigate(`/stories/${leadPost.id}`)}
+                <Link
+                  to={`/stories/${leadPost.id}`}
+                  aria-label={`Read ${leadPost.title || "featured story"}`}
                   className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-container-low)] text-left"
                 >
                   {leadPost.coverMediaId && mediaUrls[leadPost.coverMediaId] ? (
@@ -352,19 +360,22 @@ function Blog() {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <span className="font-display text-[92px] italic text-[var(--color-outline)]/40">
+                      <span
+                        aria-hidden="true"
+                        className="font-display text-[92px] italic text-[var(--color-outline)]/40"
+                      >
                         F
                       </span>
                     </div>
                   )}
-                </button>
+                </Link>
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="font-body text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">
                       Featured Story
                     </span>
-                    <span className="font-mono text-[10px] text-[var(--color-outline)]">
+                    <span className="font-mono text-[10px] text-[var(--color-on-surface-variant)]">
                       NO. 01
                     </span>
                     <span className="font-mono text-[10px] text-[var(--color-on-surface-variant)]">
@@ -372,15 +383,14 @@ function Blog() {
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/stories/${leadPost.id}`)}
+                  <Link
+                    to={`/stories/${leadPost.id}`}
                     className="mt-4 block w-full text-left"
                   >
                     <h2 className="break-words [overflow-wrap:anywhere] font-display text-[28px] leading-[1.08] tracking-[-0.03em] text-[var(--color-on-surface)] transition-colors duration-[var(--motion-fast)] group-hover:text-[var(--color-primary)] min-[375px]:text-[34px] sm:text-[44px] sm:leading-[1.06]">
                       {leadPost.title}
                     </h2>
-                  </button>
+                  </Link>
 
                   {leadPost.excerpt && (
                     <p className="mt-4 break-words font-body text-[15px] leading-7 text-[var(--color-on-surface-variant)]">
@@ -446,9 +456,9 @@ function Blog() {
                     >
                       <article className="group flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] transition-[transform,box-shadow,border-color] duration-[var(--motion-normal)] hover:-translate-y-0.5 hover:border-[var(--color-outline)] hover:shadow-[var(--shadow-md)]">
                         <div>
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/stories/${post.id}`)}
+                          <Link
+                            to={`/stories/${post.id}`}
+                            aria-label={`Read ${post.title || "story"}`}
                             className="block aspect-[16/10] w-full overflow-hidden bg-[var(--color-surface-container-low)] text-left"
                           >
                             {imageUrl ? (
@@ -461,12 +471,15 @@ function Blog() {
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center">
-                                <span className="font-display text-[56px] italic text-[var(--color-outline)]/40">
+                                <span
+                                  aria-hidden="true"
+                                  className="font-display text-[56px] italic text-[var(--color-outline)]/40"
+                                >
                                   F
                                 </span>
                               </div>
                             )}
-                          </button>
+                          </Link>
 
                           <div className="p-5 sm:p-6">
                             <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--color-on-surface-variant)]">
@@ -476,15 +489,14 @@ function Blog() {
                               <span>{getReadingTime(post.content)} min read</span>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/stories/${post.id}`)}
+                            <Link
+                              to={`/stories/${post.id}`}
                               className="mt-3 block w-full text-left"
                             >
                               <h3 className="break-words [overflow-wrap:anywhere] font-display text-[22px] leading-[1.14] tracking-[-0.02em] text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)] sm:text-[24px]">
                                 {post.title}
                               </h3>
-                            </button>
+                            </Link>
 
                             {post.excerpt && (
                               <p className="mt-3 line-clamp-3 break-words font-body text-[13px] leading-6 text-[var(--color-on-surface-variant)]">
@@ -552,7 +564,7 @@ function Blog() {
                       onClick={() => navigate(`/stories/${post.id}`)}
                       className="group flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors hover:bg-[var(--color-surface-container-low)]"
                     >
-                      <span className="pt-0.5 font-mono text-[11px] text-[var(--color-outline)]">
+                      <span className="pt-0.5 font-mono text-[11px] text-[var(--color-on-surface-variant)]">
                         {String(index + 1).padStart(2, "0")}
                       </span>
                       <span className="min-w-0 flex-1">

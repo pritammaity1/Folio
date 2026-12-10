@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Timestamp } from "firebase/firestore";
 import { toast } from "react-toastify";
 
+import ConfirmDialog from "../../../components/feedback/ConfirmDialog";
 import Button from "../../../components/ui/Button";
 import EmptyState from "../../../components/ui/EmptyState";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import Skeleton from "../../../components/ui/Skeleton";
 import { AnimatedPillTabs } from "../../../components/motion/EditorialMotion";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
 import PostStatusBadge from "../../../features/posts/components/PostStatusBadge";
 import EditorCanvas from "../../../features/editor/components/EditorCanvas";
 import EditorSideBar from "../../../features/editor/components/EditorSideBar";
@@ -15,6 +18,7 @@ import {
   countWords,
   generateSlug,
   getReadingTime,
+  sanitizeSlugInput,
 } from "../../../features/editor/validation";
 
 import { auth } from "../../../services/firebase/auth";
@@ -24,6 +28,7 @@ import { registerMedia } from "../../../services/api/media";
 import { useUploadThing } from "../../../services/uploadthing/client";
 import { formatDate, getDisplayName } from "../../../utils/format";
 import { optimizeImageForUpload } from "../../../utils/imageCompression";
+import { sanitizeEditorialHtml } from "../../../utils/sanitizeHtml";
 
 import type { Post, PostStatus } from "../../../types/post";
 
@@ -32,11 +37,13 @@ type EditorMode = "write" | "split" | "preview";
 function EditPost() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
 
   const [post, setPost] = useState<Post | null>(null);
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(true);
   const [excerpt, setExcerpt] = useState("");
   const [content, setContent] = useState("");
 
@@ -48,11 +55,18 @@ function EditPost() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingAction, setSavingAction] = useState<"draft" | "publish" | null>(
+    null,
+  );
   const [uploadingCover, setUploadingCover] = useState(false);
 
   const [mode, setMode] = useState<EditorMode>("write");
   const [hasSaved, setHasSaved] = useState(true);
-  const [message, setMessage] = useState("");
+  const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
+  const [notice, setNotice] = useState<{
+    type: "error" | "success";
+    text: string;
+  } | null>(null);
   const [error, setError] = useState("");
 
   const { startUpload, isUploading } = useUploadThing("imageUploader", {
@@ -68,11 +82,7 @@ function EditPost() {
   const readingTime = useMemo(() => getReadingTime(wordCount), [wordCount]);
   const isBusy = saving || uploadingCover || isUploading;
 
-  const authorName = getDisplayName(
-    auth.currentUser?.displayName,
-    auth.currentUser?.email,
-    "Editor",
-  );
+  const authorName = getDisplayName(user?.displayName, user?.email, "Editor");
 
   const updatedLabel = hasSaved
     ? post
@@ -81,6 +91,7 @@ function EditPost() {
     : "Unsaved changes";
 
   useEffect(() => {
+    if (authLoading) return;
     let active = true;
 
     async function loadPost() {
@@ -90,8 +101,7 @@ function EditPost() {
         return;
       }
 
-      const currentUser = auth.currentUser;
-      if (!currentUser) {
+      if (!user) {
         setError("You must be signed in to edit this story.");
         setLoading(false);
         return;
@@ -109,7 +119,7 @@ function EditPost() {
           return;
         }
 
-        if (nextPost.authorId !== currentUser.uid) {
+        if (nextPost.authorId !== user.uid) {
           setError("You do not have permission to edit this story.");
           return;
         }
@@ -117,6 +127,7 @@ function EditPost() {
         setPost(nextPost);
         setTitle(nextPost.title);
         setSlug(nextPost.slug);
+        setSlugManuallyEdited(Boolean(nextPost.slug));
         setExcerpt(nextPost.excerpt);
         setContent(nextPost.content);
         setCoverMediaId(nextPost.coverMediaId);
@@ -151,21 +162,23 @@ function EditPost() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, user, authLoading]);
 
   function markDirty() {
     setHasSaved(false);
-    setMessage("");
+    setNotice(null);
   }
 
   function handleTitleChange(value: string) {
     setTitle(value);
-    if (!slug.trim()) setSlug(generateSlug(value));
+    if (!slugManuallyEdited) setSlug(generateSlug(value));
     markDirty();
   }
 
   function handleSlugChange(value: string) {
-    setSlug(generateSlug(value));
+    const sanitized = sanitizeSlugInput(value);
+    setSlug(sanitized);
+    setSlugManuallyEdited(sanitized.length > 0);
     markDirty();
   }
 
@@ -205,7 +218,7 @@ function EditPost() {
     }
 
     setUploadingCover(true);
-    setMessage("");
+    setNotice(null);
 
     try {
       const optimizedFile = await optimizeImageForUpload(file);
@@ -238,7 +251,7 @@ function EditPost() {
         uploadError instanceof Error
           ? uploadError.message
           : "Cover image upload failed.";
-      setMessage(errMsg);
+      setNotice({ type: "error", text: errMsg });
       toast.error(errMsg);
     } finally {
       setUploadingCover(false);
@@ -278,7 +291,8 @@ function EditPost() {
       toast.error("Write a headline first.");
       return;
     }
-    if (!slug.trim()) {
+    const cleanSlug = generateSlug(slug);
+    if (!cleanSlug) {
       toast.error("Add a story slug first.");
       return;
     }
@@ -290,15 +304,18 @@ function EditPost() {
       return;
     }
 
+    const cleanContent = sanitizeEditorialHtml(content);
+
     setSaving(true);
-    setMessage("");
+    setSavingAction(nextStatus === "published" ? "publish" : "draft");
+    setNotice(null);
 
     try {
       await updatePost(id, {
         title: title.trim(),
-        slug: slug.trim(),
+        slug: cleanSlug,
         excerpt: excerpt.trim(),
-        content,
+        content: cleanContent,
         coverMediaId,
         mediaIds: post.mediaIds ?? [],
         categoryId: post.categoryId ?? null,
@@ -310,20 +327,23 @@ function EditPost() {
             : null,
       });
 
+      const savedAt = Timestamp.now();
       setPost((current) =>
         current
           ? {
               ...current,
               title: title.trim(),
-              slug: slug.trim(),
+              slug: cleanSlug,
               excerpt: excerpt.trim(),
-              content,
+              content: cleanContent,
               coverMediaId,
               tags,
               status: nextStatus,
+              updatedAt: savedAt,
             }
           : current,
       );
+      setSlug(cleanSlug);
       setStatus(nextStatus);
 
       setHasSaved(true);
@@ -343,26 +363,45 @@ function EditPost() {
         saveError instanceof Error
           ? saveError.message
           : "Unable to save the story.";
-      setMessage(errMsg);
+      setNotice({ type: "error", text: errMsg });
       toast.error(errMsg);
     } finally {
       setSaving(false);
+      setSavingAction(null);
     }
   }
+
+  const shortcutHandlerRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    shortcutHandlerRef.current = () => {
+      if (!isBusy && post) {
+        void saveStory();
+      }
+    };
+  });
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        if (!isBusy && post) {
-          void saveStory();
-        }
+        shortcutHandlerRef.current();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  });
+  }, []);
+
+  useEffect(() => {
+    if (hasSaved) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasSaved]);
 
   if (loading) {
     return (
@@ -378,22 +417,25 @@ function EditPost() {
 
   if (error || !post) {
     return (
-      <EmptyState
-        icon="triangle-alert"
-        eyebrow="Editorial workspace"
-        title={
-          error === "You do not have permission to edit this story."
-            ? "This story belongs to another author."
-            : "This story isn't available."
-        }
-        description={error || "The story could not be loaded."}
-        action={
-          <Button variant="primary" onClick={() => navigate("/posts")}>
-            <Icon name="arrow-left" size={14} />
-            <span>Back to Stories</span>
-          </Button>
-        }
-      />
+      <>
+        <h1 className="sr-only">Edit story</h1>
+        <EmptyState
+          icon="triangle-alert"
+          eyebrow="Editorial workspace"
+          title={
+            error === "You do not have permission to edit this story."
+              ? "This story belongs to another author."
+              : "This story isn't available."
+          }
+          description={error || "The story could not be loaded."}
+          action={
+            <Button variant="primary" onClick={() => navigate("/posts")}>
+              <Icon name="arrow-left" size={14} />
+              <span>Back to Stories</span>
+            </Button>
+          }
+        />
+      </>
     );
   }
 
@@ -431,7 +473,8 @@ function EditPost() {
           <div
             className="editorial-prose editorial-prose-reader"
             dangerouslySetInnerHTML={{
-              __html: content || "<p>Begin your story...</p>",
+              __html:
+                sanitizeEditorialHtml(content) || "<p>Begin your story...</p>",
             }}
           />
         </div>
@@ -458,7 +501,13 @@ function EditPost() {
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate(`/posts/${post.id}`)}
+            onClick={() => {
+              if (!hasSaved) {
+                setLeaveDialogOpen(true);
+              } else {
+                navigate(`/posts/${post.id}`);
+              }
+            }}
             aria-label="Back to story"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface)] text-[var(--color-on-surface-variant)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--color-outline)] hover:text-[var(--color-on-surface)]"
           >
@@ -560,15 +609,26 @@ function EditPost() {
               onRemoveCover={handleRemoveCover}
             />
 
-            {message && (
-              <div className="mt-4 flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-4 py-3 shadow-[var(--shadow-xs)]">
+            {notice && (
+              <div
+                role={notice.type === "error" ? "alert" : "status"}
+                className={
+                  notice.type === "error"
+                    ? "mt-4 flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--color-error)]/35 bg-[color-mix(in_srgb,var(--color-error)_6%,var(--color-surface))] px-4 py-3 shadow-[var(--shadow-xs)]"
+                    : "mt-4 flex items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-4 py-3 shadow-[var(--shadow-xs)]"
+                }
+              >
                 <Icon
-                  name="check-circle"
+                  name={notice.type === "error" ? "triangle-alert" : "check-circle"}
                   size={15}
-                  className="text-[var(--color-primary)]"
+                  className={
+                    notice.type === "error"
+                      ? "shrink-0 text-[var(--color-error)]"
+                      : "shrink-0 text-[var(--color-primary)]"
+                  }
                 />
                 <p className="font-body text-[12px] text-[var(--color-on-surface-variant)]">
-                  {message}
+                  {notice.text}
                 </p>
               </div>
             )}
@@ -576,6 +636,7 @@ function EditPost() {
 
           <EditorSideBar
             saving={saving}
+            savingAction={savingAction}
             disabled={isBusy}
             authorName={authorName}
             tags={tags}
@@ -594,6 +655,20 @@ function EditPost() {
           />
         </div>
       )}
+      <ConfirmDialog
+        open={leaveDialogOpen}
+        title="Discard unsaved changes?"
+        description="You have edits that have not been saved yet. Leaving now will discard those changes."
+        notice=""
+        confirmLabel="Discard Changes"
+        cancelLabel="Keep Editing"
+        variant="primary"
+        onConfirm={() => {
+          setLeaveDialogOpen(false);
+          navigate(`/posts/${post.id}`);
+        }}
+        onCancel={() => setLeaveDialogOpen(false)}
+      />
     </div>
   );
 }

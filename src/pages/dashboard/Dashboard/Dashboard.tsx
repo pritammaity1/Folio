@@ -70,7 +70,7 @@ function MetricCard({
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-on-surface-variant)] transition-colors group-hover:text-[var(--color-on-surface)]">
                 {label}
               </p>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.08em] text-[var(--color-outline)] transition-colors group-hover:text-[var(--color-primary)]">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.08em] text-[var(--color-on-surface-variant)] transition-colors group-hover:text-[var(--color-primary)]">
                 {accentTone === "live" && (
                   <span
                     className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]"
@@ -95,7 +95,7 @@ function MetricCard({
               <Icon
                 name="arrow-up-right"
                 size={15}
-                className="shrink-0 text-[var(--color-outline)] opacity-0 transition-[opacity,transform,color] duration-[var(--motion-fast)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)] group-hover:opacity-100"
+                className="shrink-0 text-[var(--color-on-surface-variant)] opacity-0 transition-[opacity,transform,color] duration-[var(--motion-fast)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)] group-hover:opacity-100"
               />
             </div>
 
@@ -115,6 +115,7 @@ export default function Dashboard() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [postsError, setPostsError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -162,7 +163,7 @@ export default function Dashboard() {
     return () => {
       active = false;
     };
-  }, [user?.uid]);
+  }, [user?.uid, retryCount]);
 
   const greeting = getGreeting(currentTime.getHours());
   const userName = getDisplayName(user?.displayName, user?.email, "Editor");
@@ -358,7 +359,7 @@ export default function Dashboard() {
               </Card>
             </EditorialHoverCard>
 
-            <RecentActivity posts={posts} />
+            <RecentActivity posts={posts} loading={loadingPosts} error={postsError} />
           </div>
         </EditorialFadeIn>
       </div>
@@ -393,6 +394,15 @@ export default function Dashboard() {
                   icon="triangle-alert"
                   title="Unable to load stories"
                   description={postsError}
+                  action={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setRetryCount((n) => n + 1)}
+                    >
+                      Try again
+                    </Button>
+                  }
                 />
               </div>
             ) : loadingPosts ? (
@@ -431,7 +441,7 @@ export default function Dashboard() {
                 {recentPosts.map((post) => (
                   <div
                     key={post.id}
-                    className="group/row flex flex-col items-start gap-2.5 px-4 py-3.5 transition-transform duration-200 ease-[var(--ease-standard)] hover:translate-x-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6"
+                    className="group/row flex flex-col items-start gap-2.5 px-4 py-3.5 transition-colors duration-200 hover:bg-[var(--color-surface-container-low)] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6"
                   >
                     <Link
                       to={`/posts/${post.id}`}
@@ -465,7 +475,11 @@ export default function Dashboard() {
         </EditorialFadeIn>
 
         <EditorialFadeIn delay={0.22} className="min-w-0">
-          <TopPerformingPosts posts={posts} />
+          <TopPerformingPosts
+            posts={posts}
+            loading={loadingPosts}
+            error={postsError}
+          />
         </EditorialFadeIn>
       </div>
     </div>

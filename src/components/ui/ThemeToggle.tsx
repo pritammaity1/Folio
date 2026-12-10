@@ -65,7 +65,7 @@ export function ThemeToggle({
         className,
       )}
     >
-      {options.map((option) => {
+      {options.map((option, index) => {
         const active = mode === option.value;
 
         return (
@@ -74,9 +74,25 @@ export function ThemeToggle({
             type="button"
             role="radio"
             aria-checked={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => setMode(option.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+                return;
+              }
+              event.preventDefault();
+              const delta = event.key === "ArrowRight" ? 1 : -1;
+              const nextIndex =
+                (index + delta + options.length) % options.length;
+              setMode(options[nextIndex].value);
+              const group = event.currentTarget.parentElement;
+              const nextBtn = group?.querySelectorAll<HTMLButtonElement>(
+                '[role="radio"]',
+              )[nextIndex];
+              nextBtn?.focus();
+            }}
             className={cn(
-              "relative inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 font-body text-[11px] font-semibold transition-colors duration-[var(--motion-fast)] sm:px-3",
+              "relative inline-flex min-h-[38px] flex-1 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 font-body text-[11px] font-semibold transition-colors duration-[var(--motion-fast)] sm:min-h-[34px] sm:px-3",
               active
                 ? "text-[var(--color-on-surface)]"
                 : "text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)]",

@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { toast } from "react-toastify";
 
@@ -63,7 +63,13 @@ function PostCard({
         <div className="p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] font-display text-[20px] leading-[1.15] tracking-[-0.02em] text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)] sm:text-[23px]">
-              {post.title}
+              <Link
+                to={`/posts/${post.id}`}
+                onClick={(e) => e.stopPropagation()}
+                className="rounded-[2px] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2"
+              >
+                {post.title}
+              </Link>
             </h2>
 
             <DropdownMenu.Root>
@@ -95,12 +101,32 @@ function PostCard({
                   </DropdownMenu.Item>
 
                   <DropdownMenu.Item
-                    onSelect={() => void handleCopyLink()}
+                    onSelect={() => navigate(`/posts/${post.id}`)}
                     className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
                   >
-                    <Icon name="copy" size={13} />
-                    <span>Copy Link</span>
+                    <Icon name="eye" size={13} />
+                    <span>Studio Preview</span>
                   </DropdownMenu.Item>
+
+                  {post.status === "published" && (
+                    <>
+                      <DropdownMenu.Item
+                        onSelect={() => navigate(`/stories/${post.id}`)}
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+                      >
+                        <Icon name="external-link" size={13} />
+                        <span>Open in Journal</span>
+                      </DropdownMenu.Item>
+
+                      <DropdownMenu.Item
+                        onSelect={() => void handleCopyLink()}
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+                      >
+                        <Icon name="copy" size={13} />
+                        <span>Copy Public Link</span>
+                      </DropdownMenu.Item>
+                    </>
+                  )}
 
                   {onDelete && (
                     <>

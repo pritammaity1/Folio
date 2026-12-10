@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import signup_image from "../../../assets/images/signup_image.webp";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import Button from "../../../components/ui/Button";
+import Dialog from "../../../components/ui/Dialog";
 import AuthLayout from "../../../features/auth/components/AuthLayout";
 import { ensureUserProfile } from "../../../features/auth/services/userServices";
 import {
@@ -76,6 +77,10 @@ function SignUp() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [policyModal, setPolicyModal] = useState<"terms" | "privacy" | null>(
+    null,
+  );
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const [emailTouched, setEmailTouched] = useState(false);
   const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
@@ -111,14 +116,23 @@ function SignUp() {
     setConfirmPasswordTouched(true);
 
     if (!canSubmit) {
-      setError(
-        "Please complete all required fields and make sure your password is strong enough.",
-      );
+      if (!name.trim()) {
+        setError("Please enter your full name.");
+      } else if (!email.trim() || !emailIsValid) {
+        setError("Please enter a valid email address.");
+      } else if (passwordScore < 3) {
+        setError("Please create a stronger password (at least 8 characters with mixed case, numbers, or symbols).");
+      } else if (password !== confirmPassword) {
+        setError("Passwords do not match.");
+      } else if (!acceptedTerms) {
+        setError("Please agree to the Terms of Service and Privacy Policy.");
+      }
       return;
     }
 
     setSubmitting(true);
     try {
+      await configureAuthPersistence(true);
       const credential = await signUpWithEmail(email.trim(), password);
       await ensureUserProfile(credential.user, { name: name.trim() });
       navigate("/dashboard", { replace: true });
@@ -167,21 +181,21 @@ function SignUp() {
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path
-            fill="#ffffff"
+            fill="currentColor"
             d="M21.35 12.2c0-.72-.06-1.42-.18-2.08H12v3.94h5.24a4.48 4.48 0 0 1-1.95 2.94v2.44h3.15c1.84-1.7 2.91-4.2 2.91-7.24Z"
           />
           <path
-            fill="#ffffff"
+            fill="currentColor"
             fillOpacity="0.88"
             d="M12 21.5c2.63 0 4.84-.87 6.45-2.36l-3.15-2.44c-.87.58-1.98.93-3.3.93-2.53 0-4.67-1.71-5.44-4.01H3.3v2.51A9.74 9.74 0 0 0 12 21.5Z"
           />
           <path
-            fill="#ffffff"
+            fill="currentColor"
             fillOpacity="0.76"
             d="M6.56 13.62A5.85 5.85 0 0 1 6.25 12c0-.56.1-1.1.31-1.62V7.87H3.3A9.5 9.5 0 0 0 2.5 12c0 1.53.37 2.97.8 4.13l3.26-2.51Z"
           />
           <path
-            fill="#ffffff"
+            fill="currentColor"
             fillOpacity="0.92"
             d="M12 6.37c1.44 0 2.73.49 3.74 1.44l2.8-2.8C16.84 3.47 14.63 2.5 12 2.5a9.74 9.74 0 0 0-8.7 5.37l3.26 2.51c.77-2.3 2.91-4.01 5.44-4.01Z"
           />
@@ -224,9 +238,15 @@ function SignUp() {
               onChange={(event) => setName(event.target.value)}
               placeholder="Alex Rivers"
               required
-              className="h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] pl-10 pr-3 font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)] focus:border-[var(--color-primary)]"
+              aria-invalid={submitAttempted && !name.trim()}
+              className="h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] pl-10 pr-3 font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]/70 focus:border-[var(--color-primary)]"
             />
           </div>
+          {submitAttempted && !name.trim() && (
+            <p className="mt-1 font-body text-[10px] text-[var(--color-error)]">
+              Enter your full name.
+            </p>
+          )}
         </div>
 
         <div>
@@ -254,7 +274,7 @@ function SignUp() {
               required
               aria-invalid={showEmailError}
               className={cn(
-                "h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--color-background)] pl-10 pr-3 font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)] focus:border-[var(--color-primary)]",
+                "h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--color-background)] pl-10 pr-3 font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]/70 focus:border-[var(--color-primary)]",
                 showEmailError
                   ? "border-[var(--color-error)]"
                   : "border-[var(--color-outline-variant)]",
@@ -292,13 +312,13 @@ function SignUp() {
                 placeholder="Create password"
                 minLength={8}
                 required
-                className="h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] pl-9 pr-11 font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)] focus:border-[var(--color-primary)]"
+                className="h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] pl-9 pr-11 font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]/70 focus:border-[var(--color-primary)]"
               />
               <button
                 type="button"
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword((value) => !value)}
-                className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] hover:text-[var(--color-primary)]"
+                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] hover:text-[var(--color-primary)]"
               >
                 <Icon name={showPassword ? "eye-off" : "eye"} size={15} />
               </button>
@@ -330,7 +350,7 @@ function SignUp() {
                 required
                 aria-invalid={showPasswordMismatch}
                 className={cn(
-                  "h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--color-background)] pl-9 pr-11 font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)] focus:border-[var(--color-primary)]",
+                  "h-10 w-full rounded-[var(--radius-sm)] border bg-[var(--color-background)] pl-9 pr-11 font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]/70 focus:border-[var(--color-primary)]",
                   showPasswordMismatch
                     ? "border-[var(--color-error)]"
                     : "border-[var(--color-outline-variant)]",
@@ -344,7 +364,7 @@ function SignUp() {
                     : "Show confirm password"
                 }
                 onClick={() => setShowConfirmPassword((value) => !value)}
-                className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] hover:text-[var(--color-primary)]"
+                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] hover:text-[var(--color-primary)]"
               >
                 <Icon
                   name={showConfirmPassword ? "eye-off" : "eye"}
@@ -385,25 +405,34 @@ function SignUp() {
           </p>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-2 py-1 font-body text-[11px] leading-snug text-[var(--color-on-surface-variant)]">
+        <div className="flex items-start gap-2 py-1 font-body text-[11px] leading-snug text-[var(--color-on-surface-variant)]">
           <input
+            id="signup-terms"
             type="checkbox"
             checked={acceptedTerms}
             onChange={(event) => setAcceptedTerms(event.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[var(--color-primary)]"
+            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[var(--color-primary)]"
           />
-          <span>
+          <label htmlFor="signup-terms" className="cursor-pointer">
             I agree to the{" "}
-            <span className="font-medium text-[var(--color-primary)] underline underline-offset-2">
+            <button
+              type="button"
+              onClick={() => setPolicyModal("terms")}
+              className="font-medium text-[var(--color-primary)] underline underline-offset-2 hover:text-[var(--color-primary-container)]"
+            >
               Terms of Service
-            </span>{" "}
+            </button>{" "}
             and{" "}
-            <span className="font-medium text-[var(--color-primary)] underline underline-offset-2">
+            <button
+              type="button"
+              onClick={() => setPolicyModal("privacy")}
+              className="font-medium text-[var(--color-primary)] underline underline-offset-2 hover:text-[var(--color-primary-container)]"
+            >
               Privacy Policy
-            </span>
+            </button>
             .
-          </span>
-        </label>
+          </label>
+        </div>
 
         {error && (
           <div
@@ -419,13 +448,58 @@ function SignUp() {
           variant="primary"
           size="lg"
           loading={submitting}
-          disabled={!canSubmit || submitting || googleSubmitting}
+          disabled={submitting || googleSubmitting}
+          onClick={() => setSubmitAttempted(true)}
           className="w-full"
         >
           <span>{submitting ? "Creating account..." : "Create account"}</span>
           {!submitting && <Icon name="arrow-right" size={16} />}
         </Button>
       </form>
+
+      <Dialog
+        open={policyModal !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPolicyModal(null);
+        }}
+        title={
+          policyModal === "terms" ? "Terms of Service" : "Privacy Policy"
+        }
+        description={
+          policyModal === "terms"
+            ? "Publishing guidelines for Folio authors."
+            : "How Folio handles your account and story data."
+        }
+        contentClassName="max-w-[480px]"
+      >
+        <div className="space-y-3 overflow-y-auto px-4 py-4 font-body text-[13px] leading-6 text-[var(--color-on-surface-variant)] sm:px-6">
+          {policyModal === "terms" ? (
+            <>
+              <p>
+                You retain full ownership of all essays, images, and drafts you
+                author on Folio. Publishing a story makes its title, body, and
+                attributed author name visible on the public Journal.
+              </p>
+              <p>
+                Please publish only original or properly licensed writing and
+                media assets.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Folio stores your account profile, uploaded images, and stories
+                solely to operate your publishing workspace and display
+                published stories cleanly.
+              </p>
+              <p>
+                Draft and review posts remain private to authorized workspace
+                members, and deleting a story cleans up unused cover uploads.
+              </p>
+            </>
+          )}
+        </div>
+      </Dialog>
 
       <p className="mt-4 text-center font-body text-[12px] text-[var(--color-on-surface-variant)]">
         Already have an account?{" "}

@@ -115,7 +115,7 @@ export function AnimatedPillTabs<T extends string>({
         className,
       )}
     >
-      {options.map((option) => {
+      {options.map((option, index) => {
         const active = option.value === value;
 
         return (
@@ -124,9 +124,26 @@ export function AnimatedPillTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(option.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+                return;
+              }
+              event.preventDefault();
+              const delta = event.key === "ArrowRight" ? 1 : -1;
+              const nextIndex =
+                (index + delta + options.length) % options.length;
+              onChange(options[nextIndex].value);
+              const tablist = event.currentTarget.parentElement;
+              const nextTab =
+                tablist?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[
+                  nextIndex
+                ];
+              nextTab?.focus();
+            }}
             className={cn(
-              "relative inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 font-body text-[11px] font-semibold transition-colors duration-[var(--motion-fast)] sm:h-8 sm:min-h-0 sm:px-3",
+              "relative inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 font-body text-[11px] font-semibold transition-colors duration-[var(--motion-fast)] sm:h-8 sm:min-h-0 sm:px-3",
               active
                 ? "text-[var(--color-on-surface)]"
                 : "text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)]",

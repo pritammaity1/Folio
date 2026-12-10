@@ -69,7 +69,7 @@ function EditorialTips({
                     ? [
                         "border-[var(--color-primary)]",
                         "bg-[var(--color-primary)]",
-                        "text-white",
+                        "text-[var(--color-on-primary)]",
                       ].join(" ")
                     : [
                         "border-[var(--color-outline)]",

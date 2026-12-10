@@ -44,7 +44,7 @@ export function AuthLayout({
     <div className="min-h-dvh w-full bg-[var(--color-background)] text-[var(--color-on-surface)]">
       <main className="grid min-h-dvh w-full lg:h-dvh lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:overflow-hidden">
         {/* Left Editorial Cover Panel */}
-        <aside className="relative flex min-h-[340px] flex-col justify-between gap-8 overflow-hidden bg-[var(--color-surface-container-low)] p-6 sm:p-9 lg:h-dvh lg:min-h-0">
+        <aside className="relative flex min-h-[220px] flex-col justify-between gap-6 overflow-hidden bg-[#181614] p-5 sm:min-h-[290px] sm:gap-8 sm:p-9 lg:h-dvh lg:min-h-0">
           {!imageLoaded && (
             <Skeleton className="absolute inset-0 h-full w-full rounded-none" />
           )}
@@ -134,7 +134,7 @@ export function AuthLayout({
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="inline-flex min-h-[36px] items-center gap-1.5 py-1 font-body text-[12px] font-medium text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 py-1 font-body text-[12px] font-medium text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)]"
               >
                 <Icon name="arrow-left" size={14} />
                 <span>Back to site</span>

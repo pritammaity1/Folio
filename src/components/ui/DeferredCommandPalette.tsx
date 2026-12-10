@@ -35,7 +35,16 @@ export function DeferredCommandPalette({
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        open ? (
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 z-[var(--z-modal)] bg-black/35 backdrop-blur-[2px]"
+          />
+        ) : null
+      }
+    >
       <CommandPalette open={open} onOpenChange={onOpenChange} />
     </Suspense>
   );

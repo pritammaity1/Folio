@@ -144,7 +144,9 @@ function createAreaPath(points: Array<{ x: number; y: number }>) {
 
 export function ReaderActivity() {
   const [selectedRange, setSelectedRange] = useState<TimeRange>("30D");
-  const [activePoint, setActivePoint] = useState<number | null>(null);
+  const [hoveredPoint, setHoveredPoint] = useState<number | null>(null);
+  const [pinnedPoint, setPinnedPoint] = useState<number | null>(null);
+  const activePoint = hoveredPoint ?? pinnedPoint;
 
   const data = telemetryByRange[selectedRange];
   const allValues = [...data.viewsSeries, ...data.readersSeries];
@@ -160,7 +162,8 @@ export function ReaderActivity() {
 
   function handleRangeChange(nextRange: TimeRange) {
     setSelectedRange(nextRange);
-    setActivePoint(null);
+    setHoveredPoint(null);
+    setPinnedPoint(null);
   }
 
   return (
@@ -242,16 +245,22 @@ export function ReaderActivity() {
           <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-4 font-mono text-[10px] text-[var(--color-on-surface-variant)]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[var(--color-primary)]" />
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-[var(--color-primary)]"
+                />
                 <span>Story views</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-3 border-t-2 border-dashed border-[var(--color-outline)]" />
+                <span
+                  aria-hidden="true"
+                  className="h-0.5 w-3 border-t-2 border-dashed border-[var(--color-outline)]"
+                />
                 <span>Unique readers</span>
               </span>
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-[9px] text-[var(--color-outline)]">
+            <div className="flex items-center gap-3 font-mono text-[9px] text-[var(--color-on-surface-variant)]">
               <span>Peak {data.yMaxLabel}</span>
               <span>·</span>
               <span>Mid {data.yMidLabel}</span>
@@ -367,12 +376,25 @@ export function ReaderActivity() {
                     <button
                       type="button"
                       aria-label={`${data.labels[index]}: ${data.viewsSeries[index]}${data.unitSuffix} views, ${data.readersSeries[index]}${data.unitSuffix} readers`}
-                      onMouseEnter={() => setActivePoint(index)}
-                      onMouseLeave={() => setActivePoint(null)}
-                      onFocus={() => setActivePoint(index)}
-                      onBlur={() => setActivePoint(null)}
-                      onClick={() => setActivePoint(isActive ? null : index)}
-                      className="group absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus:outline-none"
+                      aria-pressed={pinnedPoint === index}
+                      onMouseEnter={() => setHoveredPoint(index)}
+                      onMouseLeave={() =>
+                        setHoveredPoint((current) =>
+                          current === index ? null : current,
+                        )
+                      }
+                      onFocus={() => setHoveredPoint(index)}
+                      onBlur={() =>
+                        setHoveredPoint((current) =>
+                          current === index ? null : current,
+                        )
+                      }
+                      onClick={() =>
+                        setPinnedPoint((current) =>
+                          current === index ? null : index,
+                        )
+                      }
+                      className="group absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2"
                       style={{
                         left: `${(point.x / 700) * 100}%`,
                         top: `${(point.y / 220) * 100}%`,
@@ -393,9 +415,9 @@ export function ReaderActivity() {
               {activePoint !== null && (
                 <div
                   className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 py-2 shadow-[var(--shadow-md)] ${
-                    activePoint === 0
+                    activePoint <= 1
                       ? "translate-x-0"
-                      : activePoint === viewPoints.length - 1
+                      : activePoint >= viewPoints.length - 2
                         ? "-translate-x-full"
                         : "-translate-x-1/2"
                   } ${
@@ -449,7 +471,7 @@ export function ReaderActivity() {
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-on-surface-variant)]">
               Discovery Channels
             </p>
-            <span className="font-mono text-[10px] text-[var(--color-outline)]">
+            <span className="font-mono text-[10px] text-[var(--color-on-surface-variant)]">
               Share of reads
             </span>
           </div>

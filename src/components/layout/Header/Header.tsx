@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { signOut } from "firebase/auth";
+import { toast } from "react-toastify";
 
 import { Icon } from "../../ui/Icon/Icon";
 import ThemeToggle from "../../ui/ThemeToggle";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
-import { auth } from "../../../services/firebase/auth";
+import { signOutUser } from "../../../services/firebase/auth";
 import { getDisplayName, getInitials } from "../../../utils/format";
 
 interface HeaderProps {
@@ -57,10 +57,11 @@ export function Header({ title, onOpenCommand }: HeaderProps) {
     setLoggingOut(true);
 
     try {
-      await signOut(auth);
+      await signOutUser();
       navigate("/", { replace: true });
     } catch (error) {
       console.error("Failed to sign out.", error);
+      toast.error("Unable to sign out right now. Please try again.");
       setLoggingOut(false);
     }
   }
@@ -71,7 +72,8 @@ export function Header({ title, onOpenCommand }: HeaderProps) {
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             to="/dashboard"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)] lg:hidden"
+            aria-label="Go to Dashboard"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[var(--color-on-primary)] lg:hidden"
           >
             <span className="font-display text-[14px] font-semibold leading-none">
               F

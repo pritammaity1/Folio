@@ -1,12 +1,17 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import PublicHeader from "../../components/layout/PublicHeader/PublicHeader";
+import DeferredCommandPalette from "../../components/ui/DeferredCommandPalette";
 import Button from "../../components/ui/Button";
 import { Icon } from "../../components/ui/Icon/Icon";
 
 export default function Unauthorized() {
+  const navigate = useNavigate();
+  const [commandOpen, setCommandOpen] = useState(false);
+
   return (
     <div className="min-h-dvh bg-[var(--color-background)] text-[var(--color-on-surface)]">
-      <PublicHeader />
+      <PublicHeader onOpenCommand={() => setCommandOpen(true)} />
       <main className="mx-auto flex min-h-[calc(100dvh-71px)] max-w-[var(--canvas-width)] items-center justify-center px-5 py-10 sm:py-16">
         <div className="max-w-md text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-surface-container-low)] text-[var(--color-primary)]">
@@ -22,19 +27,27 @@ export default function Unauthorized() {
             This part of the Folio studio requires an authorized account.
           </p>
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <Link to="/login" className="w-full sm:w-auto">
-              <Button variant="primary" className="w-full sm:w-auto">
-                Sign in
-              </Button>
-            </Link>
-            <Link to="/blog" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto">
-                Read Journal
-              </Button>
-            </Link>
+            <Button
+              variant="primary"
+              onClick={() => navigate("/login")}
+              className="w-full sm:w-auto"
+            >
+              Sign in
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate("/blog")}
+              className="w-full sm:w-auto"
+            >
+              Read Journal
+            </Button>
           </div>
         </div>
       </main>
+      <DeferredCommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import StoryDetailsPanel from "./StoryDetailsPanel";
 
 interface EditorSideBarProps {
   saving: boolean;
+  savingAction?: "draft" | "publish" | null;
   disabled?: boolean;
   authorName: string;
   tags: string[];
@@ -25,6 +26,7 @@ interface EditorSideBarProps {
 
 function EditorSideBar({
   saving,
+  savingAction = null,
   disabled = false,
   authorName,
   tags,
@@ -46,6 +48,7 @@ function EditorSideBar({
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto">
         <PublishPanel
           saving={saving}
+          savingAction={savingAction}
           disabled={disabled}
           status={status}
           onStatusChange={onStatusChange}

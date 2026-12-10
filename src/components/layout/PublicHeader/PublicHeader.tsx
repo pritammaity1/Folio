@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { signOutUser } from "../../../services/firebase/auth";
 import { Icon } from "../../ui/Icon/Icon";
@@ -26,7 +27,13 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
   const { user, loading: authLoading } = useAuth();
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
   const [scrolled, setScrolled] = useState(false);
+
+  if (prevPathname !== location.pathname) {
+    setPrevPathname(location.pathname);
+    if (mobileOpen) setMobileOpen(false);
+  }
 
   const isHome = location.pathname === "/";
   const userName = getDisplayName(user?.displayName, user?.email, "Author");
@@ -46,6 +53,19 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [isHome]);
 
+  useEffect(() => {
+    if (!mobileOpen) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
+
   function handleNavigate(path: string) {
     setMobileOpen(false);
     navigate(path);
@@ -54,13 +74,15 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
   async function handleSignOut() {
     try {
       await signOutUser();
+      setMobileOpen(false);
       navigate("/", { replace: true });
     } catch (error) {
       console.error("Failed to sign out.", error);
+      toast.error("Unable to sign out right now. Please try again.");
     }
   }
 
-  const isTransparentTop = isHome && !scrolled;
+  const isTransparentTop = isHome && !scrolled && !mobileOpen;
 
   return (
     <header
@@ -223,7 +245,7 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
         </div>
 
         {mobileOpen && (
-          <div className="max-h-[calc(100dvh-71px)] overflow-y-auto border-t border-[var(--color-outline-variant)] py-4 lg:hidden">
+          <div className="max-h-[calc(100dvh-71px)] overflow-y-auto border-t border-[var(--color-outline-variant)] bg-[var(--color-background)] py-4 lg:hidden">
             <nav aria-label="Mobile navigation" className="space-y-1">
               {navigationItems.map((item) => {
                 const isActive =
@@ -257,11 +279,11 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
 
             <div className="mt-3 grid grid-cols-1 gap-2 border-t border-[var(--color-outline-variant)] pt-3 min-[360px]:grid-cols-2">
               {authLoading ? (
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-9 w-20" />
-                <Skeleton className="h-9 w-28" />
-              </div>
-            ) : user ? (
+                <>
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </>
+              ) : user ? (
                 <>
                   <Button
                     variant="outline"
@@ -271,9 +293,21 @@ export function PublicHeader({ onOpenCommand }: PublicHeaderProps) {
                   </Button>
                   <Button
                     variant="primary"
+                    onClick={() => handleNavigate("/posts/new")}
+                  >
+                    Write Story
+                  </Button>
+                  <Button
+                    variant="outline"
                     onClick={() => handleNavigate("/settings")}
                   >
                     Settings
+                  </Button>
+                  <Button
+                    variant="danger"
+                    onClick={() => void handleSignOut()}
+                  >
+                    Log out
                   </Button>
                 </>
               ) : (

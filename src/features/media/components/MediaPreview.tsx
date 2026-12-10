@@ -1,8 +1,12 @@
 import { useState } from "react";
-import Dialog from "../../../components/ui/Dialog";
+import { toast } from "react-toastify";
+import Dialog, {
+  DialogDescription,
+  DialogTitle,
+} from "../../../components/ui/Dialog";
 import Button from "../../../components/ui/Button";
 import { Icon } from "../../../components/ui/Icon/Icon";
-import { formatFileSize } from "../../../utils/format";
+import { formatDate, formatFileSize } from "../../../utils/format";
 import type { MediaAsset } from "../../../types/media";
 
 interface MediaPreviewProps {
@@ -10,15 +14,6 @@ interface MediaPreviewProps {
   onClose: () => void;
   onDelete?: (media: MediaAsset) => void;
   deleting?: boolean;
-}
-
-function formatUploadDate(timestamp: MediaAsset["createdAt"]) {
-  return timestamp.toDate().toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 function formatMimeType(mimeType: string) {
@@ -36,12 +31,14 @@ export function MediaPreview({
   deleting = false,
 }: MediaPreviewProps) {
   const [copied, setCopied] = useState(false);
+  const [failedMediaId, setFailedMediaId] = useState<string | null>(null);
 
   if (!media) {
     return null;
   }
 
   const isImage = media.mimeType.startsWith("image/");
+  const imageFailed = failedMediaId === media.id;
   const isUsed = media.usageCount > 0;
 
   async function handleCopyUrl() {
@@ -49,9 +46,10 @@ export function MediaPreview({
     try {
       await navigator.clipboard.writeText(media.url);
       setCopied(true);
+      toast.success("Asset URL copied to clipboard.");
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Ignore clipboard failures
+      toast.error("Unable to copy asset URL.");
     }
   }
 
@@ -66,34 +64,46 @@ export function MediaPreview({
       hideCloseButton
       contentClassName="w-[min(95vw,960px)] max-w-[960px]"
     >
-      <div className="flex max-h-[88dvh] flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      <DialogTitle className="sr-only">{media.fileName}</DialogTitle>
+      <DialogDescription className="sr-only">
+        Media preview, metadata, and asset actions for {media.fileName}.
+      </DialogDescription>
+
+      <div className="relative flex max-h-[88dvh] flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={deleting}
+          aria-label="Close preview"
+          className="fixed right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface)]/95 text-[var(--color-on-surface)] shadow-[var(--shadow-sm)] backdrop-blur-sm transition-colors hover:bg-[var(--color-surface)] disabled:opacity-50 lg:absolute lg:right-4 lg:top-4"
+        >
+          <Icon name="x" size={16} />
+        </button>
+
         <section className="relative flex min-h-[200px] shrink-0 items-center justify-center bg-[var(--color-surface-container-low)] p-4 sm:min-h-[260px] sm:p-6 lg:min-h-[540px] lg:flex-1">
-          {isImage ? (
+          {isImage && !imageFailed ? (
             <img
               src={media.url}
               alt={media.fileName}
+              onError={() => setFailedMediaId(media.id)}
               className="max-h-[38dvh] max-w-full rounded-[var(--radius-sm)] object-contain sm:max-h-[45dvh] lg:max-h-[500px]"
             />
           ) : (
-            <div className="flex flex-col items-center justify-center gap-3">
+            <div className="flex flex-col items-center justify-center gap-3 text-center">
               <div className="flex h-20 w-20 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-surface)] text-[var(--color-primary)] shadow-[var(--shadow-sm)]">
-                <Icon name="file-text" size={32} strokeWidth={1.6} />
+                <Icon
+                  name={isImage ? "image" : "file-text"}
+                  size={32}
+                  strokeWidth={1.6}
+                />
               </div>
               <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-on-surface-variant)]">
-                {formatMimeType(media.mimeType)}
+                {imageFailed
+                  ? "Preview unavailable"
+                  : formatMimeType(media.mimeType)}
               </span>
             </div>
           )}
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={deleting}
-            aria-label="Close preview"
-            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-outline-variant)] bg-[var(--color-surface)]/90 text-[var(--color-on-surface)] shadow-[var(--shadow-xs)] backdrop-blur-sm transition-colors hover:bg-[var(--color-surface)] disabled:opacity-50 sm:right-4 sm:top-4"
-          >
-            <Icon name="x" size={16} />
-          </button>
         </section>
 
         <aside className="flex min-h-0 w-full flex-col border-t border-[var(--color-outline-variant)] bg-[var(--color-surface)] lg:w-[340px] lg:shrink-0 lg:border-l lg:border-t-0">
@@ -129,7 +139,7 @@ export function MediaPreview({
                   Uploaded
                 </span>
                 <span className="min-w-0 text-right font-mono text-[11px] font-semibold text-[var(--color-on-surface)]">
-                  {formatUploadDate(media.createdAt)}
+                  {formatDate(media.createdAt)}
                 </span>
               </div>
 

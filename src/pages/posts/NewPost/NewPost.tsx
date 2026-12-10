@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
@@ -13,6 +13,7 @@ import {
   countWords,
   generateSlug,
   getReadingTime,
+  sanitizeSlugInput,
 } from "../../../features/editor/validation";
 
 import { auth } from "../../../services/firebase/auth";
@@ -21,6 +22,7 @@ import { registerMedia } from "../../../services/api/media";
 import { useUploadThing } from "../../../services/uploadthing/client";
 import { getDisplayName } from "../../../utils/format";
 import { optimizeImageForUpload } from "../../../utils/imageCompression";
+import { sanitizeEditorialHtml } from "../../../utils/sanitizeHtml";
 
 type EditorStatus = "draft" | "review" | "scheduled" | "published";
 type EditorMode = "write" | "split" | "preview";
@@ -36,8 +38,12 @@ function NewPost() {
   const [coverMediaId, setCoverMediaId] = useState<string | null>(null);
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingAction, setSavingAction] = useState<"draft" | "publish" | null>(
+    null,
+  );
   const [mode, setMode] = useState<EditorMode>("write");
   const [hasSaved, setHasSaved] = useState(false);
 
@@ -55,26 +61,24 @@ function NewPost() {
   const isBusy = uploadingCover || isUploading || saving;
   const authorName = getDisplayName(user?.displayName, user?.email, "Editor");
   const updatedLabel = hasSaved ? "Saved just now" : "Not saved yet";
-
-  function resetEditor() {
-    setTitle("");
-    setSlug("");
-    setExcerpt("");
-    setContent("");
-    setCoverMediaId(null);
-    setCoverPreviewUrl(null);
-    setTags([]);
-    setHasSaved(false);
-  }
+  const hasUnsavedWork =
+    !hasSaved &&
+    (Boolean(title.trim()) ||
+      Boolean(excerpt.trim()) ||
+      Boolean(content.replace(/<[^>]*>/g, "").trim()) ||
+      Boolean(coverMediaId) ||
+      tags.length > 0);
 
   function handleTitleChange(value: string) {
     setTitle(value);
-    if (!slug.trim()) setSlug(generateSlug(value));
+    if (!slugManuallyEdited) setSlug(generateSlug(value));
     setHasSaved(false);
   }
 
   function handleSlugChange(value: string) {
-    setSlug(generateSlug(value));
+    const sanitized = sanitizeSlugInput(value);
+    setSlug(sanitized);
+    setSlugManuallyEdited(sanitized.length > 0);
     setHasSaved(false);
   }
 
@@ -153,7 +157,7 @@ function NewPost() {
 
   function validateStory(targetStatus: EditorStatus) {
     if (!title.trim()) return "Write a headline first.";
-    if (!slug.trim()) return "Add a story slug first.";
+    if (!generateSlug(slug)) return "Add a story slug first.";
     if (
       (targetStatus === "review" ||
         targetStatus === "scheduled" ||
@@ -177,15 +181,19 @@ function NewPost() {
       return;
     }
 
+    const cleanSlug = generateSlug(slug);
+    const cleanContent = sanitizeEditorialHtml(content);
+
     setSaving(true);
+    setSavingAction(targetStatus === "published" ? "publish" : "draft");
     try {
       const postId = await createPost({
         title: title.trim(),
-        slug: slug.trim(),
+        slug: cleanSlug,
         excerpt: excerpt.trim(),
-        content,
+        content: cleanContent,
         coverMediaId,
-        mediaIds: [],
+        mediaIds: coverMediaId ? [coverMediaId] : [],
         authorId: user.uid,
         categoryId: null,
         tags,
@@ -203,33 +211,53 @@ function NewPost() {
 
       if (targetStatus === "published") {
         toast.success("Story published successfully.");
-        resetEditor();
+        navigate(`/posts/${postId}`);
         return;
       }
 
       toast.success("Story submitted successfully.");
+      navigate(`/posts/${postId}`);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Unable to save the story.",
       );
     } finally {
       setSaving(false);
+      setSavingAction(null);
     }
   }
+
+  const shortcutHandlerRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    shortcutHandlerRef.current = () => {
+      if (!isBusy) {
+        void saveStory("draft");
+      }
+    };
+  });
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        if (!isBusy) {
-          void saveStory("draft");
-        }
+        shortcutHandlerRef.current();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  });
+  }, []);
+
+  useEffect(() => {
+    if (!hasUnsavedWork) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedWork]);
 
   const livePreviewCard = (
     <article className="mx-auto w-full max-w-[780px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
@@ -260,7 +288,8 @@ function NewPost() {
           <div
             className="editorial-prose editorial-prose-reader"
             dangerouslySetInnerHTML={{
-              __html: content || "<p>Begin your story...</p>",
+              __html:
+                sanitizeEditorialHtml(content) || "<p>Begin your story...</p>",
             }}
           />
         </div>
@@ -308,7 +337,7 @@ function NewPost() {
           <Button
             variant="outline"
             size="sm"
-            loading={saving}
+            loading={saving && savingAction === "draft"}
             disabled={isBusy}
             onClick={() => void saveStory("draft")}
           >
@@ -319,7 +348,7 @@ function NewPost() {
           <Button
             variant="primary"
             size="sm"
-            loading={saving}
+            loading={saving && savingAction === "publish"}
             disabled={isBusy}
             onClick={() => void saveStory("published")}
           >
@@ -380,6 +409,7 @@ function NewPost() {
 
           <EditorSideBar
             saving={saving}
+            savingAction={savingAction}
             disabled={isBusy}
             authorName={authorName}
             tags={tags}

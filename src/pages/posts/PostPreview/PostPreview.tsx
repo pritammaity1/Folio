@@ -17,7 +17,8 @@ import {
   getRecentPublishedPosts,
 } from "../../../services/firebase/posts";
 import { getUserName } from "../../../services/firebase/user";
-import { formatDate, getReadingTime } from "../../../utils/format";
+import { formatDate, getInitials, getReadingTime } from "../../../utils/format";
+import { sanitizeEditorialHtml } from "../../../utils/sanitizeHtml";
 import { cn } from "../../../lib/cn";
 import type { Post } from "../../../types/post";
 
@@ -93,7 +94,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
   const { user } = useAuth();
 
   const [post, setPost] = useState<Post | null>(null);
-  const [authorName, setAuthorName] = useState<string>("Editorial Author");
+  const [authorName, setAuthorName] = useState<string>("Author");
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const [coverLoaded, setCoverLoaded] = useState(false);
   const [coverOrientation, setCoverOrientation] =
@@ -109,6 +110,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -133,7 +135,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
         const nextPost = await getPost(id);
         if (cancelled) return;
 
-        if (!nextPost) {
+        if (!nextPost || (publicReader && nextPost.status !== "published")) {
           setPost(null);
           setNotFound(true);
           setLoading(false);
@@ -141,11 +143,14 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
         }
 
         setPost(nextPost);
-        setAuthorName(nextPost.authorName?.trim() || "Editorial Author");
+        setAuthorName(nextPost.authorName?.trim() || "Author");
         setCoverImageUrl(null);
         setCoverLoaded(false);
         setCoverOrientation("landscape");
         setReadProgress(0);
+        if (scrollPaneRef.current) {
+          scrollPaneRef.current.scrollTop = 0;
+        }
 
         const [mediaResult, authorResult, publishedResult] =
           await Promise.allSettled([
@@ -195,7 +200,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, publicReader, retryTick]);
 
   useEffect(() => {
     const img = coverImgRef.current;
@@ -224,6 +229,14 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
     const el = scrollPaneRef.current;
     if (!el) return;
     if (window.innerWidth < 1024) {
+      const studioMain = el.closest("main");
+      if (studioMain && studioMain.scrollHeight > studioMain.clientHeight + 4) {
+        const maxMainScroll = studioMain.scrollHeight - studioMain.clientHeight;
+        setReadProgress(
+          Math.min(100, Math.round((studioMain.scrollTop / maxMainScroll) * 100)),
+        );
+        return;
+      }
       const maxWindowScroll =
         document.documentElement.scrollHeight - window.innerHeight;
       if (maxWindowScroll <= 4) {
@@ -244,10 +257,20 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
   }
 
   useEffect(() => {
+    const el = scrollPaneRef.current;
+    const studioMain = el?.closest("main");
+
     const updateProgress = () => {
-      const el = scrollPaneRef.current;
-      if (!el) return;
+      const currentEl = scrollPaneRef.current;
+      if (!currentEl) return;
       if (window.innerWidth < 1024) {
+        if (studioMain && studioMain.scrollHeight > studioMain.clientHeight + 4) {
+          const maxMainScroll = studioMain.scrollHeight - studioMain.clientHeight;
+          setReadProgress(
+            Math.min(100, Math.round((studioMain.scrollTop / maxMainScroll) * 100)),
+          );
+          return;
+        }
         const maxWindowScroll =
           document.documentElement.scrollHeight - window.innerHeight;
         setReadProgress(
@@ -260,20 +283,22 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
         );
         return;
       }
-      const maxScroll = el.scrollHeight - el.clientHeight;
+      const maxScroll = currentEl.scrollHeight - currentEl.clientHeight;
       setReadProgress(
         maxScroll <= 4
           ? 100
-          : Math.min(100, Math.round((el.scrollTop / maxScroll) * 100)),
+          : Math.min(100, Math.round((currentEl.scrollTop / maxScroll) * 100)),
       );
     };
 
     updateProgress();
     window.addEventListener("scroll", updateProgress, { passive: true });
     window.addEventListener("resize", updateProgress, { passive: true });
+    studioMain?.addEventListener("scroll", updateProgress, { passive: true });
     return () => {
       window.removeEventListener("scroll", updateProgress);
       window.removeEventListener("resize", updateProgress);
+      studioMain?.removeEventListener("scroll", updateProgress);
     };
   }, [post?.id, proseScale]);
 
@@ -288,7 +313,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
   );
 
   const parsedContent = useMemo(
-    () => injectHeadingAnchors(post?.content ?? ""),
+    () => injectHeadingAnchors(sanitizeEditorialHtml(post?.content ?? "")),
     [post?.content],
   );
 
@@ -296,6 +321,10 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
 
   async function handleCopyShareLink() {
     if (!post) return;
+    if (post.status !== "published") {
+      toast.info("Publish this story first to share its public link.");
+      return;
+    }
     const url = `${window.location.origin}/stories/${post.id}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -333,15 +362,21 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
 
   function jumpToSection(sectionId: string) {
     const container = scrollPaneRef.current;
-    const target = container?.querySelector<HTMLElement>(`#${sectionId}`);
-    if (window.innerWidth >= 1024 && container && target) {
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+    if (window.innerWidth >= 1024 && container && container.contains(target)) {
+      const top =
+        container.scrollTop +
+        (target.getBoundingClientRect().top -
+          container.getBoundingClientRect().top) -
+        20;
       container.scrollTo({
-        top: Math.max(0, target.offsetTop - 20),
+        top: Math.max(0, top),
         behavior: "smooth",
       });
       return;
     }
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+    target.scrollIntoView({ behavior: "smooth" });
   }
 
   const wrapperHeightClass = publicReader
@@ -396,6 +431,15 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
           icon="triangle-alert"
           title="Unable to load story"
           description={error}
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRetryTick((tick) => tick + 1)}
+            >
+              Try again
+            </Button>
+          }
         />
       </main>
     );
@@ -568,11 +612,16 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
           {/* Open Two-Page Broadsheet Spread (Cardless) */}
           <div className="mt-5 grid min-w-0 flex-1 grid-cols-1 gap-8 lg:min-h-0 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-0">
             {/* Left Folio: Borderless Artwork Print + Title + Author Colophon */}
-            <section className="flex w-full min-w-0 flex-col justify-between lg:min-h-0 lg:border-r lg:border-[var(--color-outline-variant)]/70 lg:pr-9 xl:pr-12">
+            <section className="editorial-scroller flex w-full min-w-0 flex-col justify-between lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-[var(--color-outline-variant)]/70 lg:pr-9 xl:pr-12">
               {coverImageUrl ? (
-                <div className="relative flex w-full min-w-0 items-center justify-center overflow-hidden py-1 lg:min-h-0 lg:flex-1 lg:justify-start">
+                <div
+                  className={cn(
+                    "relative flex w-full min-w-0 items-center justify-center overflow-hidden py-1 lg:min-h-0 lg:flex-1 lg:justify-start",
+                    !coverLoaded && "min-h-[220px]",
+                  )}
+                >
                   {!coverLoaded && (
-                    <Skeleton className="h-[220px] w-full rounded-[2px] lg:h-full" />
+                    <Skeleton className="absolute inset-0 rounded-[2px]" />
                   )}
                   <img
                     ref={coverImgRef}
@@ -583,7 +632,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
                     onLoad={(event) => handleCoverLoad(event.currentTarget)}
                     onError={() => setCoverLoaded(true)}
                     className={cn(
-                      "block h-auto w-auto max-h-[42dvh] max-w-full rounded-[2px] border border-[var(--color-outline-variant)]/35 shadow-[0_22px_48px_-20px_rgba(0,0,0,0.5)] transition-opacity duration-300 sm:max-h-[48dvh] lg:max-h-full",
+                      "block h-auto w-auto max-h-[42dvh] max-w-full rounded-[2px] border border-[var(--color-outline-variant)]/35 shadow-[var(--shadow-lg)] transition-opacity duration-300 sm:max-h-[48dvh] lg:max-h-full",
                       coverLoaded ? "opacity-100" : "opacity-0",
                     )}
                   />
@@ -627,7 +676,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t border-[var(--color-outline-variant)]/60 pt-3.5">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] font-display text-[12px] font-semibold text-[var(--color-on-primary)]">
-                      {authorName.charAt(0).toUpperCase()}
+                      {getInitials(authorName)}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate font-body text-[12px] font-semibold tracking-[0.01em] text-[var(--color-on-surface)]">
@@ -692,7 +741,7 @@ function PostPreview({ publicReader = false }: PostPreviewProps) {
                         onClick={() => jumpToSection(heading.id)}
                         className="group inline-flex shrink-0 items-baseline gap-1.5 text-left font-body text-[12px] text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-primary)] sm:whitespace-nowrap"
                       >
-                        <span className="font-mono text-[9px] tracking-[0.06em] text-[var(--color-primary)]/75">
+                        <span className="font-mono text-[9px] tracking-[0.06em] text-[var(--color-primary)]">
                           {String(index + 1).padStart(2, "0")}
                         </span>
                         <span className="editorial-underline-link">

@@ -26,7 +26,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   ghost:
     "bg-transparent text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)]",
   danger:
-    "bg-[var(--color-surface)] text-[var(--color-error)] border border-[color-mix(in_srgb,var(--color-error)_35%,transparent)] hover:bg-[var(--color-error)] hover:text-white hover:border-[var(--color-error)]",
+    "bg-[var(--color-surface)] text-[var(--color-error)] border border-[color-mix(in_srgb,var(--color-error)_35%,transparent)] hover:bg-[var(--color-error)] hover:text-[var(--color-on-error)] hover:border-[var(--color-error)]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

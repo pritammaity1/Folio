@@ -93,6 +93,7 @@ export function Sidebar({ onOpenCommand }: SidebarProps) {
           <Link
             to="/posts/new"
             title={collapsed ? "New Story" : undefined}
+            aria-label={collapsed ? "New Story" : undefined}
             className={cn(
               "flex h-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] font-body text-[12px] font-semibold text-[var(--color-on-primary)] shadow-[var(--shadow-xs)] transition-[background-color,box-shadow] duration-[var(--motion-fast)] hover:bg-[var(--color-primary-container)]",
               collapsed ? "w-full px-0" : "w-full gap-2 px-3",

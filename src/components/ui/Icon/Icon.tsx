@@ -38,6 +38,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Redo2,
   RotateCcw,
   Save,
   Search,
@@ -47,6 +48,7 @@ import {
   Sun,
   Trash,
   TriangleAlert,
+  Undo2,
   Upload,
   UserRound,
   Users,
@@ -108,7 +110,9 @@ export type IconName =
   | "external-link"
   | "grid"
   | "list"
-  | "hash";
+  | "hash"
+  | "undo"
+  | "redo";
 
 const icons: Record<IconName, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -166,6 +170,8 @@ const icons: Record<IconName, LucideIcon> = {
   grid: LayoutGrid,
   list: List,
   hash: Hash,
+  undo: Undo2,
+  redo: Redo2,
 };
 
 interface IconProps {

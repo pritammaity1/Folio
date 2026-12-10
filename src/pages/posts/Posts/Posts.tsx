@@ -12,6 +12,7 @@ import Skeleton from "../../../components/ui/Skeleton";
 import { getMediaByIds } from "../../../services/firebase/media";
 import { deletePost, getAllPosts } from "../../../services/firebase/posts";
 import { auth } from "../../../services/firebase/auth";
+import { getTimestampMillis } from "../../../utils/format";
 import PostCard from "../../../features/posts/components/PostCard";
 import PostFilter, {
   type PostSortOption,
@@ -22,7 +23,7 @@ import PostTable from "../../../features/posts/components/PostTable";
 import type { Post } from "../../../types/post";
 
 function Posts() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialStatus = searchParams.get("status");
   const resolvedInitialStatus: PostStatusFilter =
     initialStatus === "draft" ||
@@ -46,6 +47,7 @@ function Posts() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -68,17 +70,20 @@ function Posts() {
           ),
         ];
 
-        const mediaById = await getMediaByIds(coverMediaIds);
+        try {
+          const mediaById = await getMediaByIds(coverMediaIds);
+          if (!active) return;
 
-        if (!active) return;
-
-        const nextMediaUrls: Record<string, string> = {};
-        Object.values(mediaById).forEach((media) => {
-          if (media.status === "active" && media.url) {
-            nextMediaUrls[media.id] = media.url;
-          }
-        });
-        setMediaUrls(nextMediaUrls);
+          const nextMediaUrls: Record<string, string> = {};
+          Object.values(mediaById).forEach((media) => {
+            if (media.status === "active" && media.url) {
+              nextMediaUrls[media.id] = media.url;
+            }
+          });
+          setMediaUrls(nextMediaUrls);
+        } catch (mediaError) {
+          console.warn("Failed to resolve cover artwork for stories.", mediaError);
+        }
       } catch (loadError) {
         console.error("Failed to load posts.", loadError);
         if (active) {
@@ -110,7 +115,7 @@ function Posts() {
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [retryCount]);
 
   const filteredPosts = useMemo(() => {
     const normalizedSearch = searchQuery.trim().toLowerCase();
@@ -137,8 +142,8 @@ function Posts() {
         return first.title.localeCompare(second.title);
       }
 
-      const firstTime = first.updatedAt?.toMillis() ?? 0;
-      const secondTime = second.updatedAt?.toMillis() ?? 0;
+      const firstTime = getTimestampMillis(first.updatedAt ?? first.createdAt);
+      const secondTime = getTimestampMillis(second.updatedAt ?? second.createdAt);
 
       return sortBy === "newest"
         ? secondTime - firstTime
@@ -149,14 +154,30 @@ function Posts() {
   const publishedCount = posts.filter((p) => p.status === "published").length;
   const draftCount = posts.filter((p) => p.status === "draft").length;
   const reviewCount = posts.filter((p) => p.status === "review").length;
+  const scheduledCount = posts.filter((p) => p.status === "scheduled").length;
+  const archivedCount = posts.filter((p) => p.status === "archived").length;
 
   const hasFilters =
     searchQuery.trim().length > 0 || status !== "all" || sortBy !== "newest";
+
+  function handleStatusChange(nextStatus: PostStatusFilter) {
+    setStatus(nextStatus);
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextStatus === "all") {
+      nextParams.delete("status");
+    } else {
+      nextParams.set("status", nextStatus);
+    }
+    setSearchParams(nextParams, { replace: true });
+  }
 
   function clearFilters() {
     setSearchQuery("");
     setStatus("all");
     setSortBy("newest");
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("status");
+    setSearchParams(nextParams, { replace: true });
   }
 
   async function handleConfirmDelete() {
@@ -207,9 +228,11 @@ function Posts() {
           published: publishedCount,
           draft: draftCount,
           review: reviewCount,
+          scheduled: scheduledCount,
+          archived: archivedCount,
         }}
         onSearchChange={setSearchQuery}
-        onStatusChange={setStatus}
+        onStatusChange={handleStatusChange}
         onSortChange={setSortBy}
         onViewModeChange={setViewMode}
         onClear={clearFilters}
@@ -239,6 +262,15 @@ function Posts() {
           eyebrow="Unable to load"
           title="Your stories are temporarily unavailable."
           description={error}
+          action={
+            <Button
+              variant="outline"
+              onClick={() => setRetryCount((n) => n + 1)}
+            >
+              <Icon name="rotate-ccw" size={14} />
+              <span>Try again</span>
+            </Button>
+          }
         />
       ) : filteredPosts.length === 0 ? (
         <EmptyState

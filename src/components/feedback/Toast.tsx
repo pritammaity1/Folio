@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Icon } from "../ui/Icon/Icon";
 
 export type ToastVariant = "success" | "error" | "info";
@@ -48,25 +48,32 @@ export function Toast({
   duration = 3500,
   onClose,
 }: ToastProps) {
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) {
       return;
     }
 
     const timer = window.setTimeout(() => {
-      onClose();
+      onCloseRef.current();
     }, duration);
 
     return () => {
       window.clearTimeout(timer);
     };
-  }, [open, duration, onClose]);
+  }, [open, duration, message, variant]);
 
   if (!open) {
     return null;
   }
 
   const styles = getVariantStyles(variant);
+  const isError = variant === "error";
 
   return (
     <div
@@ -78,8 +85,8 @@ export function Toast({
         "bg-[var(--color-surface)] shadow-[var(--shadow-lg)]",
         "animate-[toast-in_180ms_ease-out]",
       ].join(" ")}
-      role="status"
-      aria-live="polite"
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
     >
       <div className="flex items-center gap-3 px-4 py-3.5">
         <div
@@ -99,7 +106,7 @@ export function Toast({
           type="button"
           onClick={onClose}
           aria-label="Dismiss notification"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)]"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)]"
         >
           <Icon name="x" size={14} strokeWidth={1.9} />
         </button>

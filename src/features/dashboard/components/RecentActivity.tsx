@@ -1,13 +1,17 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { EditorialHoverCard } from "../../../components/motion/EditorialMotion";
+import Button from "../../../components/ui/Button";
 import Card, { CardHeader } from "../../../components/ui/Card";
 import EmptyState from "../../../components/ui/EmptyState";
 import { Icon } from "../../../components/ui/Icon/Icon";
+import Skeleton from "../../../components/ui/Skeleton";
 import { formatDate, getTimestampMillis } from "../../../utils/format";
 import type { Post, PostStatus } from "../../../types/post";
 
 interface RecentActivityProps {
   posts: Post[];
+  loading?: boolean;
+  error?: string | null;
 }
 
 function getActionLabel(status: PostStatus) {
@@ -25,7 +29,12 @@ function getActionLabel(status: PostStatus) {
   }
 }
 
-export function RecentActivity({ posts }: RecentActivityProps) {
+export function RecentActivity({
+  posts,
+  loading = false,
+  error = null,
+}: RecentActivityProps) {
+  const navigate = useNavigate();
   const timeline = [...posts]
     .sort(
       (a, b) =>
@@ -56,7 +65,34 @@ export function RecentActivity({ posts }: RecentActivityProps) {
         </Link>
       </CardHeader>
 
-      {timeline.length === 0 ? (
+      {loading ? (
+        <div className="space-y-4 p-4 sm:p-6">
+          {[0, 1, 2, 3].map((item) => (
+            <div key={item} className="space-y-2">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-4 w-4/5" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div className="flex flex-1 items-center p-4 sm:p-5">
+          <EmptyState
+            className="w-full py-10"
+            icon="triangle-alert"
+            title="Unable to load activity"
+            description={error}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate("/posts")}
+              >
+                Open Stories
+              </Button>
+            }
+          />
+        </div>
+      ) : timeline.length === 0 ? (
         <div className="flex flex-1 items-center p-4 sm:p-5">
           <EmptyState
             className="w-full py-10"
@@ -67,15 +103,15 @@ export function RecentActivity({ posts }: RecentActivityProps) {
         </div>
       ) : (
         <div className="p-4 sm:p-6">
-          <ol className="relative space-y-5 border-l border-[var(--color-outline-variant)] pl-4 sm:pl-5">
+          <ol className="relative space-y-4 border-l border-[var(--color-outline-variant)] pl-4 sm:pl-5">
             {timeline.map((post) => (
               <li
                 key={post.id}
-                className="relative transition-transform duration-200 ease-[var(--ease-standard)] hover:translate-x-1"
+                className="group relative rounded-[var(--radius-sm)] px-2 py-1 -mx-2 transition-colors duration-200 hover:bg-[var(--color-surface-container-low)]"
               >
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-primary)] sm:-left-[25px]"
+                  className="absolute -left-[21px] top-2.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-primary)] sm:-left-[25px]"
                 />
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                   <div className="min-w-0 flex-1">

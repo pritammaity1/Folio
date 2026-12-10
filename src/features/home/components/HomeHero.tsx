@@ -152,10 +152,10 @@ function HomeHero() {
         ].join(" ")}
       />
 
-      {/* Refined theme-aware directional fade (stronger contrast scrim on portrait mobile/tablet) */}
+      {/* Refined theme-aware directional fade (stronger contrast scrim across 1024px+ headline column) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-background)_90%,transparent)_0%,color-mix(in_srgb,var(--color-background)_80%,transparent)_58%,color-mix(in_srgb,var(--color-background)_94%,transparent)_100%)] lg:bg-[linear-gradient(90deg,var(--color-background)_0%,color-mix(in_srgb,var(--color-background)_96%,transparent)_26%,color-mix(in_srgb,var(--color-background)_76%,transparent)_46%,color-mix(in_srgb,var(--color-background)_22%,transparent)_66%,transparent_84%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-background)_90%,transparent)_0%,color-mix(in_srgb,var(--color-background)_80%,transparent)_58%,color-mix(in_srgb,var(--color-background)_94%,transparent)_100%)] lg:bg-[linear-gradient(90deg,var(--color-background)_0%,color-mix(in_srgb,var(--color-background)_96%,transparent)_30%,color-mix(in_srgb,var(--color-background)_84%,transparent)_52%,color-mix(in_srgb,var(--color-background)_38%,transparent)_74%,transparent_90%)]"
       />
       <div
         aria-hidden="true"

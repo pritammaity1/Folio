@@ -18,6 +18,8 @@ interface PostFilterProps {
     published: number;
     draft: number;
     review: number;
+    scheduled?: number;
+    archived?: number;
   };
   onSearchChange: (value: string) => void;
   onStatusChange: (value: PostStatusFilter) => void;
@@ -38,7 +40,37 @@ function PostFilter({
   onViewModeChange,
   onClear,
 }: PostFilterProps) {
-  const hasFilters = searchQuery.trim().length > 0 || status !== "all";
+  const hasFilters =
+    searchQuery.trim().length > 0 || status !== "all" || sortBy !== "newest";
+
+  const statusOptions: Array<{
+    value: PostStatusFilter;
+    label: string;
+    count?: number;
+  }> = [
+    { value: "all", label: "All", count: counts?.all },
+    { value: "published", label: "Published", count: counts?.published },
+    { value: "draft", label: "Drafts", count: counts?.draft },
+    { value: "review", label: "In Review", count: counts?.review },
+    ...(counts?.scheduled || status === "scheduled"
+      ? [
+          {
+            value: "scheduled" as const,
+            label: "Scheduled",
+            count: counts?.scheduled ?? 0,
+          },
+        ]
+      : []),
+    ...(counts?.archived || status === "archived"
+      ? [
+          {
+            value: "archived" as const,
+            label: "Archived",
+            count: counts?.archived ?? 0,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <section className="space-y-4">
@@ -47,12 +79,7 @@ function PostFilter({
           layoutId="posts-status-filter"
           value={status}
           onChange={onStatusChange}
-          options={[
-            { value: "all", label: "All", count: counts?.all },
-            { value: "published", label: "Published", count: counts?.published },
-            { value: "draft", label: "Drafts", count: counts?.draft },
-            { value: "review", label: "In Review", count: counts?.review },
-          ]}
+          options={statusOptions}
         />
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -67,7 +94,7 @@ function PostFilter({
               aria-pressed={viewMode === "list"}
               onClick={() => onViewModeChange("list")}
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-[4px] transition-colors",
+                "flex h-8 w-8 items-center justify-center rounded-[4px] transition-colors",
                 viewMode === "list"
                   ? "bg-[var(--color-surface-container-low)] text-[var(--color-primary)]"
                   : "text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)]",
@@ -81,7 +108,7 @@ function PostFilter({
               aria-pressed={viewMode === "grid"}
               onClick={() => onViewModeChange("grid")}
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-[4px] transition-colors",
+                "flex h-8 w-8 items-center justify-center rounded-[4px] transition-colors",
                 viewMode === "grid"
                   ? "bg-[var(--color-surface-container-low)] text-[var(--color-primary)]"
                   : "text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)]",
@@ -101,7 +128,7 @@ function PostFilter({
                 onSortChange(event.target.value as PostSortOption)
               }
               aria-label="Sort stories"
-              className="cursor-pointer appearance-none border-0 bg-transparent pr-5 font-body text-[12px] font-semibold text-[var(--color-on-surface)] outline-none"
+              className="cursor-pointer appearance-none border-0 bg-[var(--color-surface)] pr-5 font-body text-[12px] font-semibold text-[var(--color-on-surface)] outline-none"
             >
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
@@ -135,14 +162,14 @@ function PostFilter({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Search stories by title, excerpt, slug, or tag..."
           aria-label="Search posts"
-          className="ml-2.5 min-w-0 flex-1 border-0 bg-transparent font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-outline)]"
+          className="ml-2.5 min-w-0 flex-1 border-0 bg-transparent font-body text-[13px] text-[var(--color-on-surface)] outline-none placeholder:text-[var(--color-on-surface-variant)]/70"
         />
         {searchQuery && (
           <button
             type="button"
             aria-label="Clear search"
             onClick={() => onSearchChange("")}
-            className="ml-2 flex h-6 w-6 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)]"
+            className="ml-2 flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)]"
           >
             <Icon name="x" size={13} />
           </button>

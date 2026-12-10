@@ -1,4 +1,4 @@
-import { NavLink, useMatch, useResolvedPath } from "react-router-dom";
+import { NavLink, useLocation, useMatch, useResolvedPath } from "react-router-dom";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Icon } from "../../ui/Icon/Icon";
 import type { IconName } from "../../ui/Icon/Icon";
@@ -17,6 +17,7 @@ export function SidebarItem({
   icon,
   collapsed = false,
 }: SidebarItemProps) {
+  const { pathname } = useLocation();
   const isExactRoute =
     path === "/dashboard" ||
     path === "/blog" ||
@@ -27,7 +28,11 @@ export function SidebarItem({
 
   const resolved = useResolvedPath(path);
   const match = useMatch({ path: resolved.pathname, end: isExactRoute });
-  const isActive = Boolean(match);
+  const isPostsDetailRoute =
+    path === "/posts" &&
+    pathname.startsWith("/posts/") &&
+    !pathname.startsWith("/posts/new");
+  const isActive = Boolean(match) || isPostsDetailRoute;
 
   const link = (
     <NavLink

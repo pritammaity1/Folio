@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { FirebaseError } from "firebase/app";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Icon from "../../../components/ui/Icon/Icon";
 import Button from "../../../components/ui/Button";
 import AuthLayout from "../../../features/auth/components/AuthLayout";
@@ -37,8 +37,28 @@ function getLoginErrorMessage(error: unknown) {
   return "Unable to sign you in. Please try again.";
 }
 
+function getRedirectTarget(state: unknown): string {
+  const from = (
+    state as { from?: { pathname?: string; search?: string; hash?: string } } | null
+  )?.from;
+
+  if (
+    from &&
+    typeof from.pathname === "string" &&
+    from.pathname.startsWith("/") &&
+    !from.pathname.startsWith("//")
+  ) {
+    return `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`;
+  }
+
+  return "/dashboard";
+}
+
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const redirectTarget = getRedirectTarget(location.state);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +66,7 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState("");
+  const [emailInvalid, setEmailInvalid] = useState(false);
   const [success, setSuccess] = useState("");
 
   const [resetSending, setResetSending] = useState(false);
@@ -58,12 +79,27 @@ function Login() {
     event.preventDefault();
     setError("");
     setSuccess("");
+    setEmailInvalid(false);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setEmailInvalid(true);
+      setError("Please enter your email address.");
+      emailInputRef.current?.focus();
+      return;
+    }
+
+    if (!password) {
+      setError("Please enter your password.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       await configureAuthPersistence(rememberMe);
-      await signInWithEmail(email.trim(), password);
-      navigate("/dashboard", { replace: true });
+      await signInWithEmail(trimmedEmail, password);
+      navigate(redirectTarget, { replace: true });
     } catch (loginError) {
       setError(getLoginErrorMessage(loginError));
     } finally {
@@ -74,12 +110,13 @@ function Login() {
   async function handleGoogleLogin() {
     setError("");
     setSuccess("");
+    setEmailInvalid(false);
     setGoogleSubmitting(true);
 
     try {
       await configureAuthPersistence(rememberMe);
       await signInWithGoogle();
-      navigate("/dashboard", { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch (loginError) {
       setError(getLoginErrorMessage(loginError));
     } finally {
@@ -90,10 +127,13 @@ function Login() {
   async function handlePasswordReset() {
     setError("");
     setSuccess("");
+    setEmailInvalid(false);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
+      setEmailInvalid(true);
       setError("Enter your email address first, then try again.");
+      emailInputRef.current?.focus();
       return;
     }
 
@@ -132,21 +172,21 @@ function Login() {
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path
-            fill="#ffffff"
+            fill="currentColor"
             d="M21.35 12.2c0-.72-.06-1.42-.18-2.08H12v3.94h5.24a4.48 4.48 0 0 1-1.95 2.94v2.44h3.15c1.84-1.7 2.91-4.2 2.91-7.24Z"
           />
           <path
-            fill="#ffffff"
+            fill="currentColor"
             fillOpacity="0.88"
             d="M12 21.5c2.63 0 4.84-.87 6.45-2.36l-3.15-2.44c-.87.58-1.98.93-3.3.93-2.53 0-4.67-1.71-5.44-4.01H3.3v2.51A9.74 9.74 0 0 0 12 21.5Z"
           />
           <path
-            fill="#ffffff"
+            fill="currentColor"
             fillOpacity="0.76"
             d="M6.56 13.62A5.85 5.85 0 0 1 6.25 12c0-.56.1-1.1.31-1.62V7.87H3.3A9.5 9.5 0 0 0 2.5 12c0 1.53.37 2.97.8 4.13l3.26-2.51Z"
           />
           <path
-            fill="#ffffff"
+            fill="currentColor"
             fillOpacity="0.92"
             d="M12 6.37c1.44 0 2.73.49 3.74 1.44l2.8-2.8C16.84 3.47 14.63 2.5 12 2.5a9.74 9.74 0 0 0-8.7 5.37l3.26 2.51c.77-2.3 2.91-4.01 5.44-4.01Z"
           />
@@ -181,15 +221,24 @@ function Login() {
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-on-surface-variant)]"
             />
             <input
+              ref={emailInputRef}
               id="login-email"
               name="email"
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (emailInvalid) setEmailInvalid(false);
+              }}
               placeholder="editorial@folio.org"
               required
-              className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] pl-10 pr-3 font-body text-[13px] text-[var(--color-on-surface)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--color-outline)] focus:border-[var(--color-primary)]"
+              aria-invalid={emailInvalid}
+              className={`h-11 w-full rounded-[var(--radius-sm)] border bg-[var(--color-background)] pl-10 pr-3 font-body text-[13px] text-[var(--color-on-surface)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--color-on-surface-variant)]/70 focus:border-[var(--color-primary)] ${
+                emailInvalid
+                  ? "border-[var(--color-error)]"
+                  : "border-[var(--color-outline-variant)]"
+              }`}
             />
           </div>
         </div>
@@ -227,20 +276,20 @@ function Login() {
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
               required
-              className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] pl-10 pr-11 font-body text-[13px] text-[var(--color-on-surface)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--color-outline)] focus:border-[var(--color-primary)]"
+              className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] pl-10 pr-11 font-body text-[13px] text-[var(--color-on-surface)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--color-on-surface-variant)]/70 focus:border-[var(--color-primary)]"
             />
             <button
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((value) => !value)}
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] hover:text-[var(--color-primary)]"
+              className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] hover:text-[var(--color-primary)]"
             >
               <Icon name={showPassword ? "eye-off" : "eye"} size={16} />
             </button>
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 py-1 font-body text-[11px] text-[var(--color-on-surface-variant)]">
+        <label className="flex min-h-[36px] cursor-pointer items-center gap-2 py-1 font-body text-[11px] text-[var(--color-on-surface-variant)]">
           <input
             type="checkbox"
             checked={rememberMe}

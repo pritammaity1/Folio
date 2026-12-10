@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { toast } from "react-toastify";
 
@@ -70,22 +70,24 @@ function PostRowActions({
           </DropdownMenu.Item>
 
           {post.status === "published" && (
-            <DropdownMenu.Item
-              onSelect={() => navigate(`/stories/${post.id}`)}
-              className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
-            >
-              <Icon name="external-link" size={14} />
-              <span>Open in Journal</span>
-            </DropdownMenu.Item>
-          )}
+            <>
+              <DropdownMenu.Item
+                onSelect={() => navigate(`/stories/${post.id}`)}
+                className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+              >
+                <Icon name="external-link" size={14} />
+                <span>Open in Journal</span>
+              </DropdownMenu.Item>
 
-          <DropdownMenu.Item
-            onSelect={() => void handleCopyLink()}
-            className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
-          >
-            <Icon name="copy" size={14} />
-            <span>Copy Link</span>
-          </DropdownMenu.Item>
+              <DropdownMenu.Item
+                onSelect={() => void handleCopyLink()}
+                className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none hover:bg-[var(--color-surface-container-low)]"
+              >
+                <Icon name="copy" size={14} />
+                <span>Copy Public Link</span>
+              </DropdownMenu.Item>
+            </>
+          )}
 
           {onDelete && (
             <>
@@ -157,7 +159,13 @@ function PostTable({ posts, mediaUrls = {}, onDelete }: PostTableProps) {
 
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate font-display text-[18px] leading-snug tracking-[-0.015em] text-[var(--color-on-surface)] transition-colors group-hover:text-[var(--color-primary)] xl:text-[19px]">
-                      {post.title}
+                      <Link
+                        to={`/posts/${post.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="rounded-[2px] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2"
+                      >
+                        {post.title}
+                      </Link>
                     </h3>
 
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 overflow-hidden font-mono text-[10px] text-[var(--color-on-surface-variant)]">
@@ -241,7 +249,13 @@ function PostTable({ posts, mediaUrls = {}, onDelete }: PostTableProps) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="min-w-0 flex-1 line-clamp-2 break-words [overflow-wrap:anywhere] font-display text-[17px] leading-snug text-[var(--color-on-surface)] sm:text-[18px]">
-                      {post.title}
+                      <Link
+                        to={`/posts/${post.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="rounded-[2px] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2"
+                      >
+                        {post.title}
+                      </Link>
                     </h3>
                     <PostRowActions post={post} onDelete={onDelete} />
                   </div>
@@ -249,7 +263,8 @@ function PostTable({ posts, mediaUrls = {}, onDelete }: PostTableProps) {
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <PostStatusBadge status={post.status} />
                     <span className="font-mono text-[10px] text-[var(--color-on-surface-variant)]">
-                      {formatDate(post.updatedAt ?? post.createdAt)}
+                      {formatDate(post.updatedAt ?? post.createdAt)} ·{" "}
+                      {getReadingTime(post.content)} min
                     </span>
                   </div>
                 </div>

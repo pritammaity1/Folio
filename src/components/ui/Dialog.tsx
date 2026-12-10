@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon/Icon";
 import { cn } from "../../lib/cn";
 
+export const DialogTitle = RadixDialog.Title;
+export const DialogDescription = RadixDialog.Description;
+
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,7 +37,7 @@ export function Dialog({
         <RadixDialog.Content
           aria-describedby={description ? undefined : undefined}
           className={cn(
-            "fixed left-1/2 top-1/2 z-[calc(var(--z-modal)+1)] flex max-h-[90dvh] w-[min(94vw,540px)] -translate-x-1/2 -translate-y-1/2 flex-col",
+            "fixed left-1/2 top-1/2 z-[calc(var(--z-modal)+1)] flex max-h-[90dvh] w-[94vw] max-w-[540px] -translate-x-1/2 -translate-y-1/2 flex-col",
             "overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]",
             "animate-[fadeIn_160ms_ease-out] focus:outline-none",
             contentClassName,
@@ -58,7 +61,7 @@ export function Dialog({
               {!hideCloseButton && (
                 <RadixDialog.Close
                   aria-label="Close dialog"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)] sm:h-8 sm:w-8"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] transition-colors hover:bg-[var(--color-surface-container-low)] hover:text-[var(--color-on-surface)] sm:h-9 sm:w-9"
                 >
                   <Icon name="x" size={16} />
                 </RadixDialog.Close>

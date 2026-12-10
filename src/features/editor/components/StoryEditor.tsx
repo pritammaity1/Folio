@@ -4,6 +4,7 @@ import Dialog from "../../../components/ui/Dialog";
 import Button from "../../../components/ui/Button";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import { getMediaAssets } from "../../media/services/mediaServices";
+import { sanitizeEditorialHtml } from "../../../utils/sanitizeHtml";
 import type { MediaAsset } from "../../../types/media";
 import { cn } from "../../../lib/cn";
 
@@ -36,6 +37,12 @@ function StoryEditor({
 
   const [blockFormat, setBlockFormat] = useState<BlockFormat>("p");
   const [isFocused, setIsFocused] = useState(false);
+  const [activeFormats, setActiveFormats] = useState({
+    bold: false,
+    italic: false,
+    unorderedList: false,
+    orderedList: false,
+  });
 
   const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("https://");
@@ -43,16 +50,51 @@ function StoryEditor({
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const [imageAltInput, setImageAltInput] = useState("");
+  const [imageUrlError, setImageUrlError] = useState<string | null>(null);
   const [libraryImages, setLibraryImages] = useState<MediaAsset[]>([]);
   const [loadingLibrary, setLoadingLibrary] = useState(false);
+  const [libraryError, setLibraryError] = useState<string | null>(null);
 
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor || isFocused) return;
-    if (editor.innerHTML !== content) {
-      editor.innerHTML = content;
+    const sanitized = sanitizeEditorialHtml(content);
+    if (editor.innerHTML !== sanitized) {
+      editor.innerHTML = sanitized;
     }
   }, [content, isFocused]);
+
+  function syncFormattingState() {
+    const editor = editorRef.current;
+    if (!editor) return;
+    try {
+      setActiveFormats({
+        bold: document.queryCommandState("bold"),
+        italic: document.queryCommandState("italic"),
+        unorderedList: document.queryCommandState("insertUnorderedList"),
+        orderedList: document.queryCommandState("insertOrderedList"),
+      });
+    } catch {
+      // Ignore queryCommandState errors on unsupported selections
+    }
+
+    const selection = window.getSelection();
+    if (!selection || !selection.anchorNode || !editor.contains(selection.anchorNode)) {
+      return;
+    }
+    let node: Node | null = selection.anchorNode;
+    while (node && node !== editor) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const tag = (node as HTMLElement).tagName.toLowerCase();
+        if (tag === "h2" || tag === "h3" || tag === "blockquote" || tag === "p") {
+          setBlockFormat(tag as BlockFormat);
+          return;
+        }
+      }
+      node = node.parentNode;
+    }
+    setBlockFormat("p");
+  }
 
   function saveSelection() {
     const selection = window.getSelection();
@@ -95,14 +137,16 @@ function StoryEditor({
     editorRef.current?.focus();
     document.execCommand(command, false);
     emitChange();
+    syncFormattingState();
   }
 
   function applyBlockFormat(format: BlockFormat) {
     if (disabled) return;
-    editorRef.current?.focus();
+    restoreSelection();
     document.execCommand("formatBlock", false, format);
     setBlockFormat(format);
     emitChange();
+    syncFormattingState();
   }
 
   function handleInsertLink(event: React.FormEvent) {
@@ -116,6 +160,7 @@ function StoryEditor({
     const safeHref = /^https?:\/\//i.test(trimmed)
       ? trimmed
       : `https://${trimmed}`;
+    const escapedHref = safeHref.replace(/"/g, "&quot;");
 
     restoreSelection();
     const selection = window.getSelection();
@@ -125,7 +170,7 @@ function StoryEditor({
       document.execCommand(
         "insertHTML",
         false,
-        `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">${safeHref}</a>`,
+        `<a href="${escapedHref}" target="_blank" rel="noopener noreferrer">${escapedHref}</a>`,
       );
     }
 
@@ -138,6 +183,8 @@ function StoryEditor({
     saveSelection();
     setImageUrlInput("");
     setImageAltInput("");
+    setImageUrlError(null);
+    setLibraryError(null);
     setImageModalOpen(true);
     setLoadingLibrary(true);
 
@@ -146,6 +193,7 @@ function StoryEditor({
       setLibraryImages(assets.filter((a) => a.mimeType.startsWith("image/")));
     } catch {
       setLibraryImages([]);
+      setLibraryError("Unable to load images from your Media Library.");
     } finally {
       setLoadingLibrary(false);
     }
@@ -154,26 +202,26 @@ function StoryEditor({
   function insertImageIntoEditor(url: string, alt = "") {
     const trimmed = url.trim();
     if (!trimmed) return;
+    if (!/^(https?:\/\/|\/)/i.test(trimmed)) {
+      setImageUrlError("Enter a valid http:// or https:// image URL.");
+      return;
+    }
 
+    setImageUrlError(null);
     restoreSelection();
+    const escapedUrl = trimmed.replace(/"/g, "&quot;");
     const escapedAlt = alt.replace(/"/g, "&quot;");
     document.execCommand(
       "insertHTML",
       false,
-      `<img src="${trimmed}" alt="${escapedAlt}" /><p><br/></p>`,
+      `<img src="${escapedUrl}" alt="${escapedAlt}" /><p><br/></p>`,
     );
     emitChange();
     setImageModalOpen(false);
   }
 
-  function handleEditorKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (disabled) return;
-    if (event.key === "Tab") {
-      event.preventDefault();
-      document.execCommand("insertText", false, "    ");
-      emitChange();
-    }
-  }
+  const activeToolbarBtnClass =
+    "bg-[var(--color-surface)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]";
 
   const toolbarBtnClass =
     "flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-on-surface-variant)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--color-surface)] hover:text-[var(--color-on-surface)] disabled:pointer-events-none disabled:opacity-40 sm:h-8 sm:w-8";
@@ -215,12 +263,13 @@ function StoryEditor({
             <div className="relative">
               <select
                 value={blockFormat}
+                onMouseDown={saveSelection}
                 onChange={(event) =>
                   applyBlockFormat(event.target.value as BlockFormat)
                 }
                 disabled={disabled}
                 aria-label="Text style"
-                className="h-8 min-w-[112px] appearance-none rounded-[var(--radius-sm)] border-0 bg-transparent pl-2.5 pr-7 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none transition-colors hover:bg-[var(--color-surface)] disabled:opacity-40"
+                className="h-8 min-w-[112px] cursor-pointer appearance-none rounded-[var(--radius-sm)] border-0 bg-[var(--color-surface-container-low)] pl-2.5 pr-7 font-body text-[12px] font-medium text-[var(--color-on-surface)] outline-none transition-colors hover:bg-[var(--color-surface)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-40"
               >
                 {blockOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -243,8 +292,13 @@ function StoryEditor({
               onClick={() => runCommand("bold")}
               disabled={disabled}
               aria-label="Bold"
+              aria-pressed={activeFormats.bold}
               title="Bold"
-              className={cn(toolbarBtnClass, "font-display text-[15px] font-bold")}
+              className={cn(
+                toolbarBtnClass,
+                "font-display text-[15px] font-bold",
+                activeFormats.bold && activeToolbarBtnClass,
+              )}
             >
               B
             </button>
@@ -255,8 +309,13 @@ function StoryEditor({
               onClick={() => runCommand("italic")}
               disabled={disabled}
               aria-label="Italic"
+              aria-pressed={activeFormats.italic}
               title="Italic"
-              className={cn(toolbarBtnClass, "font-display text-[15px] italic")}
+              className={cn(
+                toolbarBtnClass,
+                "font-display text-[15px] italic",
+                activeFormats.italic && activeToolbarBtnClass,
+              )}
             >
               I
             </button>
@@ -289,10 +348,14 @@ function StoryEditor({
                   className="z-[var(--z-dropdown)] w-[min(18rem,calc(100vw-2rem))] rounded-[var(--radius-md)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-lg)] animate-[fadeIn_140ms_ease-out]"
                 >
                   <form onSubmit={handleInsertLink} className="space-y-2.5">
-                    <label className="block font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-on-surface-variant)]">
+                    <label
+                      htmlFor="story-editor-link-url"
+                      className="block font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-on-surface-variant)]"
+                    >
                       Link URL
                     </label>
                     <input
+                      id="story-editor-link-url"
                       type="url"
                       autoFocus
                       value={linkUrl}
@@ -336,9 +399,14 @@ function StoryEditor({
               onMouseDown={(e) => e.preventDefault()}
               disabled={disabled}
               aria-label="Block quote"
+              aria-pressed={blockFormat === "blockquote"}
               title="Block quote"
               onClick={() => applyBlockFormat("blockquote")}
-              className={cn(toolbarBtnClass, "font-display text-[17px]")}
+              className={cn(
+                toolbarBtnClass,
+                "font-display text-[17px]",
+                blockFormat === "blockquote" && activeToolbarBtnClass,
+              )}
             >
               “
             </button>
@@ -349,8 +417,13 @@ function StoryEditor({
               onClick={() => runCommand("insertUnorderedList")}
               disabled={disabled}
               aria-label="Bulleted list"
+              aria-pressed={activeFormats.unorderedList}
               title="Bulleted list"
-              className={cn(toolbarBtnClass, "font-body text-[15px] font-semibold")}
+              className={cn(
+                toolbarBtnClass,
+                "font-body text-[15px] font-semibold",
+                activeFormats.unorderedList && activeToolbarBtnClass,
+              )}
             >
               •
             </button>
@@ -361,8 +434,13 @@ function StoryEditor({
               onClick={() => runCommand("insertOrderedList")}
               disabled={disabled}
               aria-label="Numbered list"
+              aria-pressed={activeFormats.orderedList}
               title="Numbered list"
-              className={cn(toolbarBtnClass, "font-mono text-[10px]")}
+              className={cn(
+                toolbarBtnClass,
+                "font-mono text-[10px]",
+                activeFormats.orderedList && activeToolbarBtnClass,
+              )}
             >
               1.
             </button>
@@ -378,7 +456,7 @@ function StoryEditor({
               title="Undo"
               className={toolbarBtnClass}
             >
-              ↶
+              <Icon name="undo" size={14} />
             </button>
 
             <button
@@ -390,7 +468,7 @@ function StoryEditor({
               title="Redo"
               className={toolbarBtnClass}
             >
-              ↷
+              <Icon name="redo" size={14} />
             </button>
           </div>
         </div>
@@ -404,12 +482,16 @@ function StoryEditor({
           aria-label="Story body"
           data-placeholder="Begin your story..."
           onInput={emitChange}
-          onFocus={() => setIsFocused(true)}
+          onKeyUp={syncFormattingState}
+          onMouseUp={syncFormattingState}
+          onFocus={() => {
+            setIsFocused(true);
+            syncFormattingState();
+          }}
           onBlur={() => {
             saveSelection();
             setIsFocused(false);
           }}
-          onKeyDown={handleEditorKeyDown}
           className={cn(
             "min-h-[320px] break-words [overflow-wrap:anywhere] outline-none px-3.5 py-5 sm:min-h-[520px] sm:px-8 sm:py-10",
             "font-display text-[16px] leading-[1.8] text-[var(--color-on-surface)] sm:text-[19px] sm:leading-[1.82]",
@@ -425,7 +507,7 @@ function StoryEditor({
             "[&_pre]:my-5 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-[var(--radius-sm)] [&_pre]:bg-[var(--color-surface-container-low)] [&_pre]:p-3.5",
             "[&_code]:[overflow-wrap:anywhere]",
             "[&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto",
-            "empty:before:pointer-events-none empty:before:float-left empty:before:h-0 empty:before:content-[attr(data-placeholder)] empty:before:text-[var(--color-outline)]",
+            "empty:before:pointer-events-none empty:before:float-left empty:before:h-0 empty:before:content-[attr(data-placeholder)] empty:before:text-[var(--color-on-surface-variant)]/65",
             disabled ? "cursor-not-allowed opacity-60" : "cursor-text",
           )}
         />
@@ -453,6 +535,20 @@ function StoryEditor({
                     className="aspect-[4/3] animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-surface-container-low)]"
                   />
                 ))}
+              </div>
+            ) : libraryError ? (
+              <div className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--color-error)]/30 bg-[color-mix(in_srgb,var(--color-error)_6%,var(--color-surface))] px-4 py-5 text-center">
+                <p className="font-body text-[12px] text-[var(--color-on-surface)]">
+                  {libraryError}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void openImagePicker()}
+                >
+                  <Icon name="rotate-ccw" size={13} />
+                  <span>Retry</span>
+                </Button>
               </div>
             ) : libraryImages.length > 0 ? (
               <div className="grid max-h-[240px] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-3">
@@ -499,19 +595,32 @@ function StoryEditor({
             <div className="grid gap-3 sm:grid-cols-2">
               <input
                 type="url"
+                aria-label="Image URL"
                 value={imageUrlInput}
-                onChange={(e) => setImageUrlInput(e.target.value)}
+                onChange={(e) => {
+                  setImageUrlInput(e.target.value);
+                  if (imageUrlError) setImageUrlError(null);
+                }}
                 placeholder="https://..."
                 className="h-10 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] px-3 font-body text-[12px] text-[var(--color-on-surface)] outline-none focus:border-[var(--color-primary)]"
               />
               <input
                 type="text"
+                aria-label="Image alt description"
                 value={imageAltInput}
                 onChange={(e) => setImageAltInput(e.target.value)}
                 placeholder="Alt description (optional)"
                 className="h-10 rounded-[var(--radius-sm)] border border-[var(--color-outline-variant)] bg-[var(--color-background)] px-3 font-body text-[12px] text-[var(--color-on-surface)] outline-none focus:border-[var(--color-primary)]"
               />
             </div>
+            {imageUrlError && (
+              <p
+                role="alert"
+                className="font-body text-[12px] text-[var(--color-error)]"
+              >
+                {imageUrlError}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
               <Button
                 variant="outline"

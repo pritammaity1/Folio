@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { Icon } from "../../../components/ui/Icon/Icon";
 import { formatDate, formatFileSize } from "../../../utils/format";
 import type { MediaAsset } from "../../../types/media";
@@ -15,6 +16,7 @@ function getFileExtension(fileName: string) {
 
 export function MediaCard({ media, onPreview }: MediaCardProps) {
   const [copied, setCopied] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const isImage = media.mimeType.startsWith("image/");
 
   async function handleCopyUrl(event: React.MouseEvent) {
@@ -22,9 +24,10 @@ export function MediaCard({ media, onPreview }: MediaCardProps) {
     try {
       await navigator.clipboard.writeText(media.url);
       setCopied(true);
+      toast.success("Asset URL copied to clipboard.");
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      // Ignore clipboard failures
+      toast.error("Unable to copy asset URL.");
     }
   }
 
@@ -35,19 +38,25 @@ export function MediaCard({ media, onPreview }: MediaCardProps) {
           type="button"
           onClick={() => onPreview?.(media)}
           aria-label={`Preview ${media.fileName}`}
-          className="block h-full w-full text-left"
+          className="block h-full w-full text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--color-primary)]"
         >
-          {isImage ? (
+          {isImage && !imageError ? (
             <img
               src={media.url}
               alt={media.fileName}
               loading="lazy"
+              decoding="async"
+              onError={() => setImageError(true)}
               className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-surface)] text-[var(--color-primary)] shadow-[var(--shadow-xs)]">
-                <Icon name="file-text" size={22} strokeWidth={1.7} />
+                <Icon
+                  name={isImage ? "image" : "file-text"}
+                  size={22}
+                  strokeWidth={1.7}
+                />
               </div>
               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--color-on-surface-variant)]">
                 {getFileExtension(media.fileName)}
@@ -67,7 +76,7 @@ export function MediaCard({ media, onPreview }: MediaCardProps) {
             onClick={(e) => void handleCopyUrl(e)}
             aria-label="Copy asset URL"
             title="Copy URL"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-[var(--color-primary)] sm:h-8 sm:w-8"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-white"
           >
             <Icon name={copied ? "check" : "copy"} size={13} />
           </button>
@@ -76,7 +85,7 @@ export function MediaCard({ media, onPreview }: MediaCardProps) {
             onClick={() => onPreview?.(media)}
             aria-label={`Inspect ${media.fileName}`}
             title="Inspect"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-[var(--color-primary)] sm:h-8 sm:w-8"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-white"
           >
             <Icon name="eye" size={13} />
           </button>
